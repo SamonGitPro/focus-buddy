@@ -100,11 +100,11 @@ class JsonStorage(StorageBackend):
         if isinstance(data.get("player"), dict):
             incoming_player = data["player"]
             for key in ("level", "xp", "xp_to_next_level", "coins", "aura"):
-                if key in incoming_player:
+                if key in incoming_player and incoming_player[key] is not None:
                     merged["player"][key] = incoming_player[key]
             if isinstance(incoming_player.get("active_companion"), dict):
                 merged["player"]["active_companion"].update(incoming_player["active_companion"])
-            if isinstance(incoming_player.get("unlocked_companions"), list):
+            if isinstance(incoming_player.get("unlocked_companions"), list) and incoming_player["unlocked_companions"]:
                 merged["player"]["unlocked_companions"] = incoming_player["unlocked_companions"]
             if isinstance(incoming_player.get("inventory"), dict):
                 merged["player"]["inventory"].update(incoming_player["inventory"])
@@ -116,6 +116,36 @@ class JsonStorage(StorageBackend):
             merged["completed_sessions"] = data["completed_sessions"]
         if isinstance(data.get("schema_version"), int):
             merged["schema_version"] = max(merged["schema_version"], data["schema_version"])
+
+        # Fallback safety validations
+        player = merged.setdefault("player", {})
+        comp = player.get("active_companion")
+        if not isinstance(comp, dict) or not comp.get("id"):
+            player["active_companion"] = get_public_companion(DEFAULT_COMPANION_ID)
+        else:
+            default_comp = get_public_companion(comp.get("id", DEFAULT_COMPANION_ID))
+            for k, v in default_comp.items():
+                comp.setdefault(k, v)
+
+        unlocked = player.setdefault("unlocked_companions", [])
+        if not isinstance(unlocked, list) or not unlocked:
+            player["unlocked_companions"] = [player["active_companion"]["id"]]
+        elif player["active_companion"]["id"] not in unlocked:
+            unlocked.insert(0, player["active_companion"]["id"])
+
+        inv = player.setdefault("inventory", {})
+        for bait_id, def_amt in DEFAULT_INVENTORY.items():
+            if bait_id not in inv or not isinstance(inv[bait_id], (int, float)):
+                inv[bait_id] = def_amt
+        # Ensure at least 1 berry in starter inventory
+        if inv.get("berry", 0) < 1:
+            inv["berry"] = 1
+
+        upg = player.setdefault("upgrades", {})
+        for upg_id, def_lv in DEFAULT_UPGRADES.items():
+            if upg_id not in upg or not isinstance(upg[upg_id], (int, float)):
+                upg[upg_id] = def_lv
+
         return merged
 
     def _write_atomic(self, state: dict[str, Any]) -> None:

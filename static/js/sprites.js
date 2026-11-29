@@ -3,7 +3,7 @@
 
   const CREATURE_SVGS = {
     snail: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
         <defs>
           <linearGradient id="snailShell" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#fbbf24"/>
@@ -34,7 +34,7 @@
       </svg>`,
 
     frog: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
         <ellipse cx="40" cy="67" rx="23" ry="5" fill="rgba(0,0,0,0.28)"/>
         <!-- Feet -->
         <ellipse cx="25" cy="62" rx="8" ry="4" fill="#059669"/>
@@ -60,7 +60,7 @@
       </svg>`,
 
     hamster: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
         <ellipse cx="40" cy="67" rx="21" ry="5" fill="rgba(0,0,0,0.28)"/>
         <!-- Ears -->
         <circle cx="23" cy="24" r="7" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
@@ -89,7 +89,7 @@
       </svg>`,
 
     fox: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
         <ellipse cx="40" cy="68" rx="24" ry="5" fill="rgba(0,0,0,0.28)"/>
         <!-- Fluffy Tail -->
         <path d="M55 56 Q74 52 70 36 Q62 34 56 46 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="2"/>
@@ -119,7 +119,7 @@
       </svg>`,
 
     owl: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
         <ellipse cx="40" cy="68" rx="21" ry="5" fill="rgba(0,0,0,0.28)"/>
         <!-- Body -->
         <ellipse cx="40" cy="45" rx="20" ry="22" fill="#6366f1" stroke="#312e81" stroke-width="2"/>
@@ -147,7 +147,7 @@
       </svg>`,
 
     red_panda: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
         <ellipse cx="40" cy="68" rx="24" ry="5" fill="rgba(0,0,0,0.28)"/>
         <!-- Striped Tail -->
         <path d="M54 57 Q74 55 71 38 Q63 36 55 48 Z" fill="#c2410c" stroke="#7c2d12" stroke-width="2"/>
@@ -177,7 +177,7 @@
       </svg>`,
 
     dragon: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
         <defs>
           <linearGradient id="dragonBody" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#34d399"/>
@@ -210,7 +210,7 @@
       </svg>`,
 
     phoenix: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature" aria-hidden="true">
         <defs>
           <linearGradient id="phoenixFlame" x1="0" y1="1" x2="0" y2="0">
             <stop offset="0%" stop-color="#ef4444"/>
@@ -239,7 +239,7 @@
       </svg>`,
 
     mystery: `
-      <svg viewBox="0 0 80 80" class="sprite-svg sprite-creature sprite-mystery" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" class="sprite-svg sprite-creature sprite-mystery" aria-hidden="true">
         <ellipse cx="40" cy="66" rx="20" ry="5" fill="rgba(0,0,0,0.3)"/>
         <path d="M22 56 Q20 32 40 24 Q60 32 58 56 Q48 62 40 60 Q32 62 22 56 Z" fill="#1e293b" stroke="#475569" stroke-width="2"/>
         <text x="40" y="48" text-anchor="middle" fill="#94a3b8" font-family="'Silkscreen', monospace" font-size="22" font-weight="700">?</text>
@@ -248,7 +248,7 @@
 
   const BAIT_SVGS = {
     berry: `
-      <svg viewBox="0 0 64 64" class="sprite-svg sprite-bait" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="sprite-svg sprite-bait" aria-hidden="true">
         <path d="M32 16 Q38 8 46 12 Q40 20 32 18 Z" fill="#10b981" stroke="#065f46" stroke-width="1.8"/>
         <path d="M31 17 Q24 9 18 13 Q23 20 31 18 Z" fill="#34d399" stroke="#065f46" stroke-width="1.8"/>
         <circle cx="25" cy="31" r="10" fill="#6366f1" stroke="#312e81" stroke-width="2"/>
@@ -259,7 +259,7 @@
       </svg>`,
 
     apple: `
-      <svg viewBox="0 0 64 64" class="sprite-svg sprite-bait" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="sprite-svg sprite-bait" aria-hidden="true">
         <defs>
           <linearGradient id="goldApple" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#fef08a"/>
@@ -275,7 +275,7 @@
       </svg>`,
 
     truffle: `
-      <svg viewBox="0 0 64 64" class="sprite-svg sprite-bait" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="sprite-svg sprite-bait" aria-hidden="true">
         <defs>
           <linearGradient id="mysticCap" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#c084fc"/>
@@ -302,22 +302,30 @@
   }
 
   function setSvgContent(container, svgMarkup) {
-    if (!container) return;
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(svgMarkup.trim(), "image/svg+xml");
-    const svgEl = doc.documentElement;
-    if (svgEl && svgEl.nodeName.toLowerCase() === "svg") {
-      container.replaceChildren(document.importNode(svgEl, true));
+    if (!container || !svgMarkup) return;
+    try {
+      container.innerHTML = svgMarkup.trim();
+    } catch (_err) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgMarkup.trim(), "image/svg+xml");
+      const svgEl = doc.documentElement;
+      if (svgEl && svgEl.nodeName.toLowerCase() === "svg") {
+        container.replaceChildren(document.importNode(svgEl, true));
+      }
     }
   }
 
   window.FocusSprites = {
     getCreatureSvg,
     getBaitSvg,
+    CREATURE_SVGS,
+    BAIT_SVGS,
     renderCreature(container, id) {
+      if (!container) return;
       setSvgContent(container, getCreatureSvg(id));
     },
     renderBait(container, id) {
+      if (!container) return;
       setSvgContent(container, getBaitSvg(id));
     },
   };

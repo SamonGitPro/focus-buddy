@@ -32,6 +32,16 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
     app.register_blueprint(views_bp)
     app.register_blueprint(api_bp)
 
+    @app.context_processor
+    def inject_defaults() -> dict[str, Any]:
+        """Ensure catalog and default state are always safely available in templates."""
+        from services.companions import get_catalog_payload
+        from storage import default_state
+        return {
+            "catalog": get_catalog_payload(),
+            "default_state": default_state(),
+        }
+
     return app
 
 

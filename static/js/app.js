@@ -1,10 +1,174 @@
 (() => {
   "use strict";
 
+  if (window.__FOCUS_BUDDY_INITIALIZED__) return;
+  window.__FOCUS_BUDDY_INITIALIZED__ = true;
+
+  const DEFAULT_BAITS = [
+    {
+      id: "berry",
+      name: "Crunchy Berry",
+      emoji: "🫐",
+      unlock_level: 1,
+      cost: 10,
+      description: "A sweet forest snack that attracts cozy study critters.",
+      rarity_weights: { Common: 75, Rare: 20, Legendary: 5 },
+    },
+    {
+      id: "apple",
+      name: "Golden Apple",
+      emoji: "🍎",
+      unlock_level: 2,
+      cost: 30,
+      description: "Crisp orchard fruit prized by clever Rare scholars.",
+      rarity_weights: { Common: 35, Rare: 50, Legendary: 15 },
+    },
+    {
+      id: "truffle",
+      name: "Mystic Truffle",
+      emoji: "🍄",
+      unlock_level: 3,
+      cost: 75,
+      description: "Rare starlit delicacy that lures Legendary companions.",
+      rarity_weights: { Common: 10, Rare: 45, Legendary: 45 },
+    },
+  ];
+
+  const DEFAULT_COMPANIONS = [
+    {
+      id: "snail",
+      name: "Shelly the Snail",
+      rarity: "Starter",
+      tier: "Common",
+      emoji: "🐌",
+      perk_text: "+5% Focus Coins on completed sessions",
+      catch_hint: "Starter companion — already in your sanctuary!",
+      grace_seconds: 3,
+    },
+    {
+      id: "frog",
+      name: "Pip the Study Frog",
+      rarity: "Common",
+      tier: "Common",
+      emoji: "🐸",
+      perk_text: "+10% XP on completed sessions",
+      catch_hint: "Try Crunchy Berries in the Throw Zone.",
+      grace_seconds: 3,
+    },
+    {
+      id: "hamster",
+      name: "Nibbles the Hamster",
+      rarity: "Common",
+      tier: "Common",
+      emoji: "🐹",
+      perk_text: "+2s Tab-Switch Grace Period",
+      catch_hint: "Try Crunchy Berries in the Throw Zone.",
+      grace_seconds: 5,
+    },
+    {
+      id: "fox",
+      name: "Rusty the Scholar Fox",
+      rarity: "Rare",
+      tier: "Rare",
+      emoji: "🦊",
+      perk_text: "+15% Focus Coins & +10% XP on completed sessions",
+      catch_hint: "Try Golden Apples or Mystic Truffles.",
+      grace_seconds: 3,
+    },
+    {
+      id: "owl",
+      name: "Professor Hoot",
+      rarity: "Rare",
+      tier: "Rare",
+      emoji: "🦉",
+      perk_text: "Cuts Aura loss from tab-switches in half (50% reduction)",
+      catch_hint: "Try Golden Apples or Mystic Truffles.",
+      grace_seconds: 3,
+    },
+    {
+      id: "red_panda",
+      name: "Mochi the Red Panda",
+      rarity: "Rare",
+      tier: "Rare",
+      emoji: "🐼",
+      perk_text: "+20% XP on 25+ min sessions (and Demo Mode)",
+      catch_hint: "Try Golden Apples or Mystic Truffles.",
+      grace_seconds: 3,
+    },
+    {
+      id: "dragon",
+      name: "Ember the Study Dragon",
+      rarity: "Legendary",
+      tier: "Legendary",
+      emoji: "🐉",
+      perk_text: "+30% Focus Coins & +25% XP on completed sessions",
+      catch_hint: "Try Mystic Truffles for 45% Legendary odds!",
+      grace_seconds: 3,
+    },
+    {
+      id: "phoenix",
+      name: "Sol the Focus Phoenix",
+      rarity: "Legendary",
+      tier: "Legendary",
+      emoji: "🔥",
+      perk_text: "Protects Focus Aura from dropping below 50%",
+      catch_hint: "Try Mystic Truffles for 45% Legendary odds!",
+      grace_seconds: 3,
+    },
+  ];
+
+  const DEFAULT_UPGRADES_LIST = [
+    {
+      id: "desk_lamp",
+      name: "Cozy Desk Lamp",
+      emoji: "🪔",
+      max_level: 3,
+      costs: [20, 50, 100],
+      perk_text: "+10% XP per level on completed sessions",
+    },
+    {
+      id: "focus_journal",
+      name: "Focus Journal",
+      emoji: "📓",
+      max_level: 3,
+      costs: [20, 50, 100],
+      perk_text: "+10% Focus Coins per level on completed sessions",
+    },
+    {
+      id: "aura_bell",
+      name: "Calm Aura Bell",
+      emoji: "🔔",
+      max_level: 3,
+      costs: [20, 50, 100],
+      perk_text: "+5 extra Aura restored on completed sessions per level",
+    },
+  ];
+
   const initialStateEl = document.getElementById("initial-state-data");
-  const initialState = initialStateEl ? JSON.parse(initialStateEl.textContent) : {};
+  let initialState = {};
+  try {
+    initialState = initialStateEl && initialStateEl.textContent.trim() ? JSON.parse(initialStateEl.textContent) : {};
+  } catch (_e) {
+    initialState = {};
+  }
+
   const catalogEl = document.getElementById("catalog-data");
-  const catalog = catalogEl ? JSON.parse(catalogEl.textContent) : { baits: [], companions: [] };
+  let catalog = { baits: [], companions: [], upgrades: [] };
+  try {
+    catalog = catalogEl && catalogEl.textContent.trim() ? JSON.parse(catalogEl.textContent) : {};
+  } catch (_e) {
+    catalog = {};
+  }
+
+  if (!Array.isArray(catalog.baits) || catalog.baits.length === 0) {
+    catalog.baits = DEFAULT_BAITS;
+  }
+  if (!Array.isArray(catalog.companions) || catalog.companions.length === 0) {
+    catalog.companions = DEFAULT_COMPANIONS;
+  }
+  if (!Array.isArray(catalog.upgrades) || catalog.upgrades.length === 0) {
+    catalog.upgrades = DEFAULT_UPGRADES_LIST;
+  }
 
   // DOM references
   const goalInput = document.getElementById("study-goal-input");
@@ -191,8 +355,17 @@
         ...defaultPlayer.active_companion,
         ...((initialState.player && initialState.player.active_companion) || {}),
       },
+      unlocked_companions:
+        Array.isArray(initialState.player && initialState.player.unlocked_companions) &&
+        initialState.player.unlocked_companions.length > 0
+          ? initialState.player.unlocked_companions
+          : ["snail"],
     },
   };
+
+  if (!state.player.inventory.berry || state.player.inventory.berry < 1) {
+    state.player.inventory.berry = 1;
+  }
 
   if (state.status === "completed" && state.remainingSeconds === 0) {
     state.remainingSeconds = state.durationSeconds;
@@ -489,6 +662,9 @@
     if (window.FocusSprites) {
       window.FocusSprites.renderCreature(companionSpriteSlot, companion.id || "snail");
     }
+    if (companionSpriteSlot && companionSpriteSlot.children.length === 0) {
+      companionSpriteSlot.textContent = companion.emoji || "🐌";
+    }
     let animState = "idle";
     if (state.isStartled || aura < 40) {
       animState = "startled";
@@ -738,6 +914,9 @@
       if (window.FocusSprites) {
         window.FocusSprites.renderCreature(catchSpriteSlot, caught.id);
       }
+      if (!catchSpriteSlot.firstElementChild) {
+        catchSpriteSlot.textContent = caught.emoji || "🐾";
+      }
       catchName.textContent = caught.name;
       catchPerk.textContent = `Perk: ${caught.perk_text}`;
 
@@ -840,6 +1019,9 @@
       if (window.FocusSprites) {
         window.FocusSprites.renderBait(baitIconWrap, bait.id);
       }
+      if (!baitIconWrap.firstElementChild) {
+        baitIconWrap.textContent = bait.emoji || "🫐";
+      }
       const textWrap = document.createElement("div");
       const nameEl = document.createElement("h3");
       nameEl.className = "bait-name";
@@ -906,6 +1088,9 @@
       miniIcon.className = "bait-mini-svg";
       if (window.FocusSprites) {
         window.FocusSprites.renderBait(miniIcon, bait.id);
+      }
+      if (!miniIcon.firstElementChild) {
+        miniIcon.textContent = bait.emoji || "🫐";
       }
       const labelSpan = document.createElement("span");
       labelSpan.textContent = ` ${bait.name} (${owned})`;
@@ -1021,7 +1206,8 @@
       avatar.className = "dex-avatar";
       if (window.FocusSprites) {
         window.FocusSprites.renderCreature(avatar, isUnlocked ? comp.id : "mystery");
-      } else {
+      }
+      if (!avatar.firstElementChild) {
         avatar.textContent = isUnlocked ? comp.emoji : "❓";
       }
 
