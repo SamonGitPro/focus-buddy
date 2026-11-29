@@ -13,7 +13,8 @@
 
     <div class="header-hud">
       <!-- Player Progression HUD -->
-      <div class="player-hud" aria-label="Player progression">
+      <div class="player-hud" id="player-hud" aria-label="Player progression">
+        <div class="floating-rewards-layer" id="floating-rewards-layer" aria-hidden="true"></div>
         <div class="level-badge">
           <span class="level-prefix">Lv.</span>
           <span id="player-level">{{ initial_state.player.level }}</span>
@@ -55,6 +56,16 @@
           <span class="save-dot"></span>
           <span id="save-status-text">Synced</span>
         </div>
+        <button
+          type="button"
+          class="sound-toggle-btn"
+          id="sound-toggle-btn"
+          aria-pressed="true"
+          title="Toggle retro sound effects"
+        >
+          <span id="sound-toggle-icon" aria-hidden="true">🔊</span>
+          <span id="sound-toggle-label">SFX ON</span>
+        </button>
       </div>
     </div>
   </header>
@@ -173,10 +184,13 @@
         aria-label="Study Companion"
       >
         <div class="companion-top">
-          <div class="companion-avatar-wrap" id="companion-avatar-wrap">
-            <span class="companion-emoji" id="companion-emoji" aria-hidden="true">
-              {{ initial_state.player.active_companion.emoji }}
-            </span>
+          <div class="companion-avatar-wrap" id="companion-avatar-wrap" data-state="idle">
+            <div class="companion-sprite-slot" id="companion-sprite-slot" aria-hidden="true"></div>
+            <div class="companion-particles" id="companion-particles" aria-hidden="true">
+              <span class="particle-studying p1">✦</span>
+              <span class="particle-studying p2">📖</span>
+              <span class="particle-startled p3">💧</span>
+            </div>
           </div>
 
           <div class="companion-info">
@@ -300,10 +314,15 @@
 
         <div class="throw-stage" id="throw-stage">
           <div class="meadow-scene" id="meadow-scene">
-            <span class="flying-bait" id="flying-bait" aria-hidden="true">🫐</span>
-            <div class="rustling-bush" id="rustling-bush" aria-hidden="true">🌿🌳🌿</div>
+            <canvas class="meadow-canvas" id="meadow-canvas" aria-label="Interactive Sanctuary Meadow"></canvas>
+            <div class="meadow-lock-overlay hidden" id="meadow-lock-overlay">
+              <div class="meadow-lock-badge">💤 Studying Mode Active</div>
+              <p class="meadow-lock-text">
+                Finish your focus session first—your companions are waiting on break!
+              </p>
+            </div>
             <p class="meadow-caption" id="meadow-caption">
-              Toss a treat into the cozy study grove to see who wanders out!
+              Drag on the meadow to aim &amp; sling bait into a bush, or click Throw below!
             </p>
           </div>
 
@@ -321,7 +340,7 @@
             <span class="catch-rarity-pill" id="catch-rarity-pill">Common</span>
           </div>
           <div class="catch-body">
-            <div class="catch-emoji-orb" id="catch-emoji">🐌</div>
+            <div class="catch-emoji-orb" id="catch-sprite-slot"></div>
             <div class="catch-details">
               <h3 class="catch-name" id="catch-name">Shelly the Snail</h3>
               <p class="catch-perk" id="catch-perk">+5% Focus Coins on completed sessions</p>
@@ -390,7 +409,7 @@
     </h2>
 
     <div class="companion-dialogue-box">
-      <span class="dialogue-avatar" id="refocus-companion-emoji" aria-hidden="true">🐌</span>
+      <div class="dialogue-avatar-slot" id="refocus-companion-sprite" aria-hidden="true"></div>
       <div>
         <p class="dialogue-text" id="refocus-companion-message">
           Shelly the Snail saved your spot! Ready to slide right back into focus?

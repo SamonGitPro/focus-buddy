@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Focus Buddy — Cozy Study Workspace{% endblock %}</title>
+  <title>{% block title %}Focus Buddy — Cozy Pixel-Sanctuary Study Workspace{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="pixel-grid-bg" aria-hidden="true"></div>
   {% block content %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/sprites.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/sound.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/meadow.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>
 </html>

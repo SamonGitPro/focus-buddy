@@ -23,9 +23,13 @@
   const statMinutes = document.getElementById("stat-minutes");
   const saveIndicator = document.getElementById("save-indicator");
   const saveStatusText = document.getElementById("save-status-text");
+  const soundToggleBtn = document.getElementById("sound-toggle-btn");
+  const soundToggleIcon = document.getElementById("sound-toggle-icon");
+  const soundToggleLabel = document.getElementById("sound-toggle-label");
   const lastLineText = document.getElementById("last-line-text");
 
   // Player & Companion HUD references
+  const floatingRewardsLayer = document.getElementById("floating-rewards-layer");
   const playerLevelEl = document.getElementById("player-level");
   const playerXpText = document.getElementById("player-xp-text");
   const playerXpBarWrap = document.getElementById("player-xp-bar-wrap");
@@ -33,7 +37,8 @@
   const playerCoinsEl = document.getElementById("player-coins");
 
   const companionCard = document.getElementById("companion-card");
-  const companionEmoji = document.getElementById("companion-emoji");
+  const companionAvatarWrap = document.getElementById("companion-avatar-wrap");
+  const companionSpriteSlot = document.getElementById("companion-sprite-slot");
   const companionName = document.getElementById("companion-name");
   const companionRarity = document.getElementById("companion-rarity");
   const companionPerk = document.getElementById("companion-perk");
@@ -70,15 +75,15 @@
   const upgradesList = document.getElementById("upgrades-list");
   const collectionCountBadge = document.getElementById("collection-count-badge");
   const throwLockBanner = document.getElementById("throw-lock-banner");
-  const meadowScene = document.getElementById("meadow-scene");
-  const flyingBaitEl = document.getElementById("flying-bait");
+  const meadowCanvas = document.getElementById("meadow-canvas");
+  const meadowLockOverlay = document.getElementById("meadow-lock-overlay");
   const meadowCaption = document.getElementById("meadow-caption");
   const baitSelectorRow = document.getElementById("bait-selector-row");
   const throwBaitBtn = document.getElementById("throw-bait-btn");
   const catchRevealCard = document.getElementById("catch-reveal-card");
   const catchStatusPill = document.getElementById("catch-status-pill");
   const catchRarityPill = document.getElementById("catch-rarity-pill");
-  const catchEmoji = document.getElementById("catch-emoji");
+  const catchSpriteSlot = document.getElementById("catch-sprite-slot");
   const catchName = document.getElementById("catch-name");
   const catchPerk = document.getElementById("catch-perk");
   const catchBonus = document.getElementById("catch-bonus");
@@ -96,7 +101,7 @@
   const refocusModal = document.getElementById("refocus-modal");
   const refocusAuraPill = document.getElementById("refocus-aura-pill");
   const awayDurationText = document.getElementById("away-duration-text");
-  const refocusCompanionEmoji = document.getElementById("refocus-companion-emoji");
+  const refocusCompanionSprite = document.getElementById("refocus-companion-sprite");
   const refocusCompanionMessage = document.getElementById("refocus-companion-message");
   const refocusPerkNote = document.getElementById("refocus-perk-note");
   const refocusGoalText = document.getElementById("refocus-goal-text");
@@ -140,6 +145,7 @@
     // Never auto-start ticking on page refresh; restore as paused if it was running
     status: active.status === "running" ? "paused" : active.status || "idle",
     awaySinceMs: null,
+    isStartled: false,
     selectedBaitId: "berry",
     isThrowing: false,
     lastCaughtId: null,
@@ -281,7 +287,17 @@
     }
 
     companionCard.dataset.auraMood = mood;
-    companionEmoji.textContent = companion.emoji || "🐌";
+    if (window.FocusSprites) {
+      window.FocusSprites.renderCreature(companionSpriteSlot, companion.id || "snail");
+    }
+    let animState = "idle";
+    if (state.isStartled || aura < 40) {
+      animState = "startled";
+    } else if (state.status === "running") {
+      animState = "studying";
+    }
+    companionAvatarWrap.dataset.state = animState;
+
     companionName.textContent = companion.name || "Shelly the Snail";
     companionRarity.textContent = companion.rarity || "Starter";
     companionPerk.textContent = `Perk: ${companion.perk_text || ""}`;
@@ -297,6 +313,24 @@
 
     renderShopAndThrowZone();
     renderCreatureDex();
+  }
+
+  function spawnFloatingReward(text, kind = "coins") {
+    if (!floatingRewardsLayer) return;
+    const pop = document.createElement("span");
+    pop.className = `floating-reward-pop ${kind === "xp" ? "is-xp" : "is-coins"}`;
+    pop.textContent = text;
+    floatingRewardsLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 1400);
+  }
+
+  function syncSoundButton() {
+    if (!soundToggleBtn || !window.SoundFX) return;
+    const isOn = window.SoundFX.isEnabled();
+    soundToggleBtn.setAttribute("aria-pressed", String(isOn));
+    soundToggleBtn.classList.toggle("is-muted", !isOn);
+    soundToggleIcon.textContent = isOn ? "🔊" : "🔇";
+    soundToggleLabel.textContent = isOn ? "SFX ON" : "SFX OFF";
   }
 
   function showShopFeedback(message, isError = false) {
@@ -424,7 +458,7 @@
     }
   }
 
-  async function handleThrowBait() {
+  async function handleThrowBait(targetBushIdx = null) {
     if (state.status === "running" || state.isThrowing) return;
     const baits = catalog.baits || [];
     const selectedBait = baits.find((b) => b.id === state.selectedBaitId) || baits[0];
@@ -438,26 +472,27 @@
 
     state.isThrowing = true;
     catchRevealCard.classList.add("hidden");
-    flyingBaitEl.textContent = selectedBait.emoji || "🫐";
-    meadowCaption.textContent = `Tossing ${selectedBait.name} into the study grove...`;
-    meadowScene.classList.remove("is-throwing");
-    void meadowScene.offsetWidth;
-    meadowScene.classList.add("is-throwing");
+    meadowCaption.textContent = `Tossing ${selectedBait.name} into the sanctuary bushes...`;
     renderShopAndThrowZone();
 
     try {
-      const animDelay = new Promise((resolve) => setTimeout(resolve, 920));
       const apiRequest = fetch("/api/throw-bait", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bait_id: selectedBait.id }),
       }).then(async (res) => ({ ok: res.ok, data: await res.json() }));
 
-      const [, result] = await Promise.all([animDelay, apiRequest]);
+      let result;
+      if (meadowStage) {
+        result = await meadowStage.playThrowSequence(selectedBait.id, apiRequest, targetBushIdx);
+      } else {
+        result = await apiRequest;
+      }
 
-      if (!result.ok) {
-        meadowCaption.textContent = result.data.error || "Could not throw bait right now.";
-        showShopFeedback(result.data.error || "Throw failed.", true);
+      if (!result || !result.ok) {
+        const errMsg = (result && result.data && result.data.error) || "Could not throw bait right now.";
+        meadowCaption.textContent = errMsg;
+        showShopFeedback(errMsg, true);
         return;
       }
 
@@ -473,7 +508,9 @@
       catchRevealCard.dataset.rarity = payload.rarity || "Common";
       catchStatusPill.textContent = payload.is_duplicate ? "ALREADY OWNED" : "NEW DISCOVERY!";
       catchRarityPill.textContent = payload.rarity || caught.rarity;
-      catchEmoji.textContent = caught.emoji;
+      if (window.FocusSprites) {
+        window.FocusSprites.renderCreature(catchSpriteSlot, caught.id);
+      }
       catchName.textContent = caught.name;
       catchPerk.textContent = `Perk: ${caught.perk_text}`;
 
@@ -482,6 +519,8 @@
         const lvText = dup.leveled_up ? ` · Level Up to Lv. ${dup.level_after}!` : "";
         catchBonus.textContent = `Duplicate Bonus: +${dup.xp} XP & +${dup.coins} Focus Coins${lvText}`;
         catchBonus.classList.remove("hidden");
+        spawnFloatingReward(`+${dup.xp} XP`, "xp");
+        spawnFloatingReward(`+${dup.coins} Coins`, "coins");
       } else {
         catchBonus.classList.add("hidden");
       }
@@ -497,7 +536,6 @@
       meadowCaption.textContent = "Something rustled away—please try again.";
     } finally {
       state.isThrowing = false;
-      meadowScene.classList.remove("is-throwing");
       renderPlayerHud();
     }
   }
@@ -535,9 +573,11 @@
 
       const ident = document.createElement("div");
       ident.className = "bait-identity";
-      const emoji = document.createElement("span");
-      emoji.className = "bait-emoji";
-      emoji.textContent = bait.emoji;
+      const baitIconWrap = document.createElement("div");
+      baitIconWrap.className = "bait-svg-slot";
+      if (window.FocusSprites) {
+        window.FocusSprites.renderBait(baitIconWrap, bait.id);
+      }
       const textWrap = document.createElement("div");
       const nameEl = document.createElement("h3");
       nameEl.className = "bait-name";
@@ -546,7 +586,7 @@
       descEl.className = "bait-desc";
       descEl.textContent = bait.description;
       textWrap.append(nameEl, descEl);
-      ident.append(emoji, textWrap);
+      ident.append(baitIconWrap, textWrap);
 
       const ownedPill = document.createElement("span");
       ownedPill.className = "bait-owned-pill";
@@ -600,8 +640,16 @@
       const selBtn = document.createElement("button");
       selBtn.type = "button";
       selBtn.className = `bait-select-btn${state.selectedBaitId === bait.id ? " active" : ""}`;
-      selBtn.textContent = `${bait.emoji} ${bait.name} (${owned})`;
+      const miniIcon = document.createElement("span");
+      miniIcon.className = "bait-mini-svg";
+      if (window.FocusSprites) {
+        window.FocusSprites.renderBait(miniIcon, bait.id);
+      }
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = ` ${bait.name} (${owned})`;
+      selBtn.append(miniIcon, labelSpan);
       selBtn.addEventListener("click", () => {
+        if (window.SoundFX) window.SoundFX.playClick();
         state.selectedBaitId = bait.id;
         renderShopAndThrowZone();
       });
@@ -613,6 +661,9 @@
     const isRunning = state.status === "running";
 
     throwLockBanner.classList.toggle("hidden", !isRunning);
+    if (meadowLockOverlay) {
+      meadowLockOverlay.classList.toggle("hidden", !isRunning);
+    }
     if (isRunning) {
       throwBaitBtn.disabled = true;
       throwBaitBtn.textContent = "Locked During Active Focus Session";
@@ -706,7 +757,11 @@
       top.className = "dex-item-top";
       const avatar = document.createElement("div");
       avatar.className = "dex-avatar";
-      avatar.textContent = isUnlocked ? comp.emoji : "❓";
+      if (window.FocusSprites) {
+        window.FocusSprites.renderCreature(avatar, isUnlocked ? comp.id : "mystery");
+      } else {
+        avatar.textContent = isUnlocked ? comp.emoji : "❓";
+      }
 
       const rarBadge = document.createElement("span");
       rarBadge.className = "dex-rarity-badge";
@@ -888,6 +943,16 @@
 
       completionBanner.classList.remove("hidden");
       setSaveStatus("saved", "Rewards saved");
+
+      spawnFloatingReward(`+${rewards.xp_earned ?? 0} XP`, "xp");
+      spawnFloatingReward(`+${rewards.coins_earned ?? 0} Coins`, "coins");
+      if (window.SoundFX) {
+        if (rewards.leveled_up) {
+          window.SoundFX.playLevelUp();
+        } else {
+          window.SoundFX.playCoin();
+        }
+      }
     } catch (_err) {
       setSaveStatus("error", "Log failed");
     }
@@ -899,8 +964,10 @@
     }
     completionBanner.classList.add("hidden");
     state.status = "running";
+    state.isStartled = false;
     state.awaySinceMs = null;
     secondsSinceLastSync = 0;
+    if (window.SoundFX) window.SoundFX.playStart();
     render();
     persistSession();
 
@@ -951,7 +1018,12 @@
     refocusGoalText.textContent = goalText;
     refocusNoteText.textContent =
       lastLine || "No scratchpad note yet — jump right back in!";
-    refocusCompanionEmoji.textContent = companion.emoji || "🐌";
+    if (window.FocusSprites) {
+      window.FocusSprites.renderCreature(refocusCompanionSprite, companion.id || "snail");
+    }
+    state.isStartled = true;
+    renderPlayerHud();
+    if (window.SoundFX) window.SoundFX.playRefocusAlert();
     refocusCompanionMessage.textContent =
       `${companion.name || "Shelly the Snail"} kept your spot warm! Ready to slide back into "${goalText}"?`;
     refocusPerkNote.classList.add("hidden");
@@ -1022,11 +1094,30 @@
     goalInput.focus();
   });
 
-  gotoThrowZoneBtn.addEventListener("click", () => switchView("shop"));
-  tabStudyBtn.addEventListener("click", () => switchView("study"));
-  tabShopBtn.addEventListener("click", () => switchView("shop"));
-  tabDexBtn.addEventListener("click", () => switchView("dex"));
-  throwBaitBtn.addEventListener("click", handleThrowBait);
+  gotoThrowZoneBtn.addEventListener("click", () => {
+    if (window.SoundFX) window.SoundFX.playClick();
+    switchView("shop");
+  });
+  tabStudyBtn.addEventListener("click", () => {
+    if (window.SoundFX) window.SoundFX.playClick();
+    switchView("study");
+  });
+  tabShopBtn.addEventListener("click", () => {
+    if (window.SoundFX) window.SoundFX.playClick();
+    switchView("shop");
+    if (meadowStage) meadowStage._resize();
+  });
+  tabDexBtn.addEventListener("click", () => {
+    if (window.SoundFX) window.SoundFX.playClick();
+    switchView("dex");
+  });
+  if (soundToggleBtn && window.SoundFX) {
+    soundToggleBtn.addEventListener("click", () => {
+      window.SoundFX.toggle();
+      syncSoundButton();
+    });
+  }
+  throwBaitBtn.addEventListener("click", () => handleThrowBait(null));
   equipCaughtBtn.addEventListener("click", () => {
     if (state.lastCaughtId) {
       handleSetActiveCompanion(state.lastCaughtId);
@@ -1095,6 +1186,16 @@
     persistSession({ useBeacon: true });
   });
 
+  const meadowStage =
+    meadowCanvas && window.MeadowStage
+      ? new window.MeadowStage(meadowCanvas, {
+          onAimThrow: (bushIdx) => handleThrowBait(bushIdx),
+          getBaitId: () => state.selectedBaitId,
+          canThrow: () => state.status !== "running" && !state.isThrowing,
+        })
+      : null;
+
   // Initial render
+  syncSoundButton();
   render();
 })();
