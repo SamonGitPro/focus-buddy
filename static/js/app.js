@@ -66,13 +66,31 @@
   const gotoThrowZoneBtn = document.getElementById("goto-throw-zone-btn");
   const newSessionBtn = document.getElementById("new-session-btn");
 
+  const playerXpPctEl = document.getElementById("player-xp-pct");
+  const hudDemoBtn = document.getElementById("hud-demo-btn");
+  const completeNowBtn = document.getElementById("complete-now-btn");
+  const scratchpadToggleBtn = document.getElementById("scratchpad-toggle-btn");
+  const scratchpadDrawer = document.getElementById("scratchpad-drawer");
+  const journeyProgressFill = document.getElementById("journey-progress-fill");
+  const journeyTrainIcon = document.getElementById("journey-train-icon");
+  const journeyPctLabel = document.getElementById("journey-pct-label");
+  const trainSceneryCanvas = document.getElementById("train-scenery-canvas");
+
+  // Level-up overlay references
+  const levelupOverlay = document.getElementById("levelup-overlay");
+  const levelupOverlayLevel = document.getElementById("levelup-overlay-level");
+  const levelupOverlayPerk = document.getElementById("levelup-overlay-perk");
+  const levelupOverlayClose = document.getElementById("levelup-overlay-close");
+
   // View tab & Shop / Upgrades / Dex references
-  const tabStudyBtn = document.getElementById("tab-study-btn");
+  const tabThrowBtn = document.getElementById("tab-throw-btn");
   const tabShopBtn = document.getElementById("tab-shop-btn");
   const tabDexBtn = document.getElementById("tab-dex-btn");
-  const viewStudy = document.getElementById("view-study");
-  const viewShop = document.getElementById("view-shop");
-  const viewDex = document.getElementById("view-dex");
+  const tabUpgradesBtn = document.getElementById("tab-upgrades-btn");
+  const hubPaneThrow = document.getElementById("hub-pane-throw");
+  const hubPaneShop = document.getElementById("hub-pane-shop");
+  const hubPaneDex = document.getElementById("hub-pane-dex");
+  const hubPaneUpgrades = document.getElementById("hub-pane-upgrades");
   const totalBaitBadge = document.getElementById("total-bait-badge");
   const dexTabCount = document.getElementById("dex-tab-count");
   const shopCoinsBadge = document.getElementById("shop-coins-badge");
@@ -114,7 +132,7 @@
   const refocusNoteText = document.getElementById("refocus-note-text");
   const resumeFocusBtn = document.getElementById("resume-focus-btn");
 
-  const RING_RADIUS = 98;
+  const RING_RADIUS = 25;
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
   progressCircle.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
 
@@ -387,6 +405,28 @@
     if (window.SoundFX && typeof window.SoundFX.playCompanionChime === "function") {
       window.SoundFX.playCompanionChime();
     }
+    spawnFloatingReward("✨ AURA VIBES!", "aura", companionAvatarWrap);
+  }
+
+  function showLevelUpOverlay(newLevel) {
+    if (!levelupOverlay) return;
+    if (levelupOverlayLevel) {
+      levelupOverlayLevel.textContent = `Level ${newLevel}`;
+    }
+    if (levelupOverlayPerk) {
+      if (newLevel === 2) {
+        levelupOverlayPerk.textContent = "Unlocked Golden Apple Bait (50% Rare, 15% Legendary) in Shop!";
+      } else if (newLevel === 3) {
+        levelupOverlayPerk.textContent = "Unlocked Mystic Truffle Bait (45% Rare, 45% Legendary) in Shop!";
+      } else {
+        levelupOverlayPerk.textContent = "Your Study Express grows stronger! Keep stacking focus streaks!";
+      }
+    }
+    levelupOverlay.classList.remove("hidden");
+    spawnCelebrationBurst(levelupOverlayLevel || playerLevelEl, "levelup");
+    if (window.SoundFX) {
+      window.SoundFX.playLevelUp();
+    }
   }
 
   function renderPlayerHud() {
@@ -400,11 +440,15 @@
 
     playerLevelEl.textContent = String(level);
     playerXpText.textContent = `${xp} / ${xpTarget}`;
+    if (playerXpPctEl) {
+      playerXpPctEl.textContent = `(${Math.round(xpPct)}%)`;
+    }
     playerXpFill.style.width = `${xpPct.toFixed(1)}%`;
     playerXpBarWrap.setAttribute("aria-valuenow", String(Math.round(xpPct)));
     playerCoinsEl.textContent = String(player.coins ?? 0);
     if (streakValueEl) {
-      streakValueEl.textContent = `${focusStreak}x`;
+      const mult = (1 + focusStreak * 0.5).toFixed(1);
+      streakValueEl.textContent = `${mult}x`;
     }
     if (streakPill) {
       streakPill.dataset.active = focusStreak > 0 ? "true" : "false";
@@ -454,13 +498,22 @@
     renderCreatureDex();
   }
 
-  function spawnFloatingReward(text, kind = "coins") {
+  function spawnFloatingReward(text, kind = "coins", anchorEl = null) {
     if (!floatingRewardsLayer) return;
     const pop = document.createElement("span");
-    pop.className = `floating-reward-pop ${kind === "xp" ? "is-xp" : "is-coins"}`;
+    const cls = kind === "xp" ? "is-xp" : kind === "aura" ? "is-aura" : "is-coins";
+    pop.className = `floating-reward-pop ${cls}`;
     pop.textContent = text;
+    if (anchorEl) {
+      const rect = anchorEl.getBoundingClientRect();
+      pop.style.left = `${Math.round(rect.left + rect.width / 2 - 48)}px`;
+      pop.style.top = `${Math.round(rect.top - 8)}px`;
+    } else {
+      pop.style.right = "28px";
+      pop.style.top = "68px";
+    }
     floatingRewardsLayer.appendChild(pop);
-    setTimeout(() => pop.remove(), 1400);
+    setTimeout(() => pop.remove(), 1450);
   }
 
   function syncSoundButton() {
@@ -469,7 +522,7 @@
     soundToggleBtn.setAttribute("aria-pressed", String(isOn));
     soundToggleBtn.classList.toggle("is-muted", !isOn);
     soundToggleIcon.textContent = isOn ? "🔊" : "🔇";
-    soundToggleLabel.textContent = isOn ? "SFX ON" : "SFX OFF";
+    soundToggleLabel.textContent = isOn ? "ON" : "OFF";
   }
 
   function showShopFeedback(message, isError = false) {
@@ -479,12 +532,18 @@
   }
 
   function switchView(viewName) {
-    tabStudyBtn.classList.toggle("active", viewName === "study");
-    tabShopBtn.classList.toggle("active", viewName === "shop");
-    tabDexBtn.classList.toggle("active", viewName === "dex");
-    viewStudy.classList.toggle("hidden", viewName !== "study");
-    viewShop.classList.toggle("hidden", viewName !== "shop");
-    viewDex.classList.toggle("hidden", viewName !== "dex");
+    const target = viewName === "study" ? "throw" : viewName;
+    if (tabThrowBtn) tabThrowBtn.classList.toggle("active", target === "throw");
+    if (tabShopBtn) tabShopBtn.classList.toggle("active", target === "shop");
+    if (tabDexBtn) tabDexBtn.classList.toggle("active", target === "dex");
+    if (tabUpgradesBtn) tabUpgradesBtn.classList.toggle("active", target === "upgrades");
+    if (hubPaneThrow) hubPaneThrow.classList.toggle("hidden", target !== "throw");
+    if (hubPaneShop) hubPaneShop.classList.toggle("hidden", target !== "shop");
+    if (hubPaneDex) hubPaneDex.classList.toggle("hidden", target !== "dex");
+    if (hubPaneUpgrades) hubPaneUpgrades.classList.toggle("hidden", target !== "upgrades");
+    if (target === "throw" && meadowStage) {
+      requestAnimationFrame(() => meadowStage._resize());
+    }
   }
 
   async function handleBuyBait(baitId) {
@@ -645,6 +704,13 @@
       state.lastCaughtId = caught.id;
       meadowCaption.textContent = `A wild ${caught.name} hopped out of the bushes!`;
 
+      if ((payload.rarity || caught.rarity) === "Legendary") {
+        document.body.classList.remove("legendary-shake");
+        void document.body.offsetWidth;
+        document.body.classList.add("legendary-shake");
+        setTimeout(() => document.body.classList.remove("legendary-shake"), 650);
+      }
+
       catchRevealCard.dataset.rarity = payload.rarity || "Common";
       catchStatusPill.textContent = payload.is_duplicate ? "ALREADY OWNED" : "NEW DISCOVERY!";
       catchRarityPill.textContent = payload.rarity || caught.rarity;
@@ -662,7 +728,7 @@
         spawnFloatingReward(`+${dup.xp} XP`, "xp");
         spawnFloatingReward(`+${dup.coins} Coins`, "coins");
         if (dup.leveled_up) {
-          spawnCelebrationBurst(playerLevelEl, "levelup");
+          showLevelUpOverlay(dup.level_after);
         }
       } else {
         catchBonus.classList.add("hidden");
@@ -943,9 +1009,22 @@
   function updateProgressRing() {
     const ratio =
       state.durationSeconds > 0 ? state.remainingSeconds / state.durationSeconds : 0;
-    const offset = RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ratio)));
+    const clamped = Math.max(0, Math.min(1, ratio));
+    const offset = RING_CIRCUMFERENCE * (1 - clamped);
     progressCircle.style.strokeDashoffset = `${offset}`;
     progressCircle.classList.toggle("is-complete", state.status === "completed");
+
+    const pctComplete =
+      state.status === "completed" ? 100 : Math.round((1 - clamped) * 100);
+    if (journeyProgressFill) {
+      journeyProgressFill.style.width = `${pctComplete}%`;
+    }
+    if (journeyTrainIcon) {
+      journeyTrainIcon.style.left = `${pctComplete}%`;
+    }
+    if (journeyPctLabel) {
+      journeyPctLabel.textContent = `${pctComplete}%`;
+    }
   }
 
   function updatePresetButtons() {
@@ -1055,7 +1134,7 @@
       if (rewards.leveled_up) {
         levelupBadge.textContent = `Level Up! Lv. ${rewards.level_after}`;
         levelupBadge.classList.remove("hidden");
-        spawnCelebrationBurst(playerLevelEl, "levelup");
+        showLevelUpOverlay(rewards.level_after);
       } else {
         levelupBadge.classList.add("hidden");
       }
@@ -1090,8 +1169,11 @@
       completionBanner.classList.remove("hidden");
       setSaveStatus("saved", "Rewards saved");
 
-      spawnFloatingReward(`+${rewards.xp_earned ?? 0} XP`, "xp");
-      spawnFloatingReward(`+${rewards.coins_earned ?? 0} Coins`, "coins");
+      spawnFloatingReward(`+${rewards.xp_earned ?? 0} XP!`, "xp", timerDisplay);
+      spawnFloatingReward(`+${rewards.coins_earned ?? 0} Coins!`, "coins", playerCoinsEl);
+      if (rewards.aura_restored > 0) {
+        spawnFloatingReward(`✨ +${rewards.aura_restored} AURA!`, "aura", auraFill);
+      }
       if (window.SoundFX) {
         if (rewards.leveled_up) {
           window.SoundFX.playLevelUp();
@@ -1122,6 +1204,9 @@
       if (state.status !== "running") return;
       state.remainingSeconds = Math.max(0, state.remainingSeconds - 1);
       secondsSinceLastSync += 1;
+      if (state.remainingSeconds > 0 && secondsSinceLastSync % 5 === 0) {
+        spawnFloatingReward("✨ Focus Tick!", "xp", timerDisplay);
+      }
       render();
 
       if (state.remainingSeconds <= 0) {
@@ -1243,21 +1328,62 @@
 
   gotoThrowZoneBtn.addEventListener("click", () => {
     if (window.SoundFX) window.SoundFX.playClick();
-    switchView("shop");
+    switchView("throw");
   });
-  tabStudyBtn.addEventListener("click", () => {
-    if (window.SoundFX) window.SoundFX.playClick();
-    switchView("study");
-  });
-  tabShopBtn.addEventListener("click", () => {
-    if (window.SoundFX) window.SoundFX.playClick();
-    switchView("shop");
-    if (meadowStage) meadowStage._resize();
-  });
-  tabDexBtn.addEventListener("click", () => {
-    if (window.SoundFX) window.SoundFX.playClick();
-    switchView("dex");
-  });
+  if (tabThrowBtn) {
+    tabThrowBtn.addEventListener("click", () => {
+      if (window.SoundFX) window.SoundFX.playClick();
+      switchView("throw");
+    });
+  }
+  if (tabShopBtn) {
+    tabShopBtn.addEventListener("click", () => {
+      if (window.SoundFX) window.SoundFX.playClick();
+      switchView("shop");
+    });
+  }
+  if (tabDexBtn) {
+    tabDexBtn.addEventListener("click", () => {
+      if (window.SoundFX) window.SoundFX.playClick();
+      switchView("dex");
+    });
+  }
+  if (tabUpgradesBtn) {
+    tabUpgradesBtn.addEventListener("click", () => {
+      if (window.SoundFX) window.SoundFX.playClick();
+      switchView("upgrades");
+    });
+  }
+  if (completeNowBtn) {
+    completeNowBtn.addEventListener("click", () => {
+      if (state.status === "completed") return;
+      completeSession();
+    });
+  }
+  if (hudDemoBtn) {
+    hudDemoBtn.addEventListener("click", () => {
+      if (state.status === "running") return;
+      state.durationSeconds = 10;
+      state.remainingSeconds = 10;
+      state.isDemo = true;
+      state.status = "idle";
+      completionBanner.classList.add("hidden");
+      render();
+      persistSession();
+    });
+  }
+  if (scratchpadToggleBtn && scratchpadDrawer) {
+    scratchpadToggleBtn.addEventListener("click", () => {
+      const willOpen = scratchpadDrawer.classList.contains("hidden");
+      scratchpadDrawer.classList.toggle("hidden", !willOpen);
+      scratchpadToggleBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+  }
+  if (levelupOverlayClose && levelupOverlay) {
+    levelupOverlayClose.addEventListener("click", () => {
+      levelupOverlay.classList.add("hidden");
+    });
+  }
   if (soundToggleBtn && window.SoundFX) {
     soundToggleBtn.addEventListener("click", () => {
       window.SoundFX.toggle();
@@ -1332,6 +1458,13 @@
     clearTimeout(saveDebounceId);
     persistSession({ useBeacon: true });
   });
+
+  const trainScenery =
+    trainSceneryCanvas && window.TrainScenery
+      ? new window.TrainScenery(trainSceneryCanvas, {
+          getMode: () => (state.isStartled ? "startled" : state.status),
+        })
+      : null;
 
   const meadowStage =
     meadowCanvas && window.MeadowStage

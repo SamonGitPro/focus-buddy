@@ -3,194 +3,119 @@
 {% block content %}
 <div class="app-shell">
   <div class="celebration-burst-layer" id="celebration-burst-layer" aria-hidden="true"></div>
-  <header class="topbar">
+  <div class="floating-rewards-layer" id="floating-rewards-layer" aria-hidden="true"></div>
+
+  <!-- Top HUD Bar -->
+  <header class="topbar-cockpit">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">FB</div>
       <div>
         <h1 class="brand-title">Focus Buddy</h1>
-        <p class="brand-subtitle">Cozy study workspace &amp; gentle refocus companion</p>
+        <p class="brand-subtitle">Scenic Study Express</p>
       </div>
     </div>
 
-    <div class="header-hud">
-      <!-- Player Progression HUD -->
-      <div class="player-hud" id="player-hud" aria-label="Player progression">
-        <div class="floating-rewards-layer" id="floating-rewards-layer" aria-hidden="true"></div>
-        <div class="level-badge">
-          <span class="level-prefix">Lv.</span>
-          <span id="player-level">{{ initial_state.player.level }}</span>
-        </div>
+    <div class="hud-center-cluster" aria-label="Player progression">
+      <div class="level-badge">
+        <span class="level-prefix">LV</span>
+        <span id="player-level">{{ initial_state.player.level }}</span>
+      </div>
 
-        <div class="xp-widget">
-          <div class="xp-labels">
-            <span class="xp-title">XP</span>
-            <span class="xp-numbers" id="player-xp-text">
-              {{ initial_state.player.xp }} / {{ initial_state.player.xp_to_next_level }}
-            </span>
-          </div>
-          <div class="xp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="player-xp-bar-wrap">
-            <div
-              class="xp-fill"
-              id="player-xp-fill"
-              style="width: {{ ((initial_state.player.xp / initial_state.player.xp_to_next_level) * 100) | round(1) if initial_state.player.xp_to_next_level else 0 }}%;"
-            ></div>
-          </div>
+      <div class="xp-widget">
+        <div class="xp-labels">
+          <span class="xp-title">XP</span>
+          <span class="xp-numbers" id="player-xp-text">
+            {{ initial_state.player.xp }} / {{ initial_state.player.xp_to_next_level }}
+          </span>
+          <span class="xp-pct" id="player-xp-pct">
+            ({{ ((initial_state.player.xp / initial_state.player.xp_to_next_level) * 100) | round(0) | int if initial_state.player.xp_to_next_level else 0 }}%)
+          </span>
         </div>
-
-        <div class="coin-pill" title="Focus Coins">
-          <span class="coin-icon" aria-hidden="true">🪙</span>
-          <span class="coin-value" id="player-coins">{{ initial_state.player.coins }}</span>
-          <span class="coin-label">Coins</span>
-        </div>
-
-        <div class="streak-pill" id="streak-pill" data-active="false" title="Consecutive uninterrupted focus sessions">
-          <span class="streak-flame" aria-hidden="true">🔥</span>
-          <span class="streak-value" id="streak-value">0x</span>
-          <span class="streak-label">Streak</span>
+        <div class="xp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="player-xp-bar-wrap">
+          <div
+            class="xp-fill"
+            id="player-xp-fill"
+            style="width: {{ ((initial_state.player.xp / initial_state.player.xp_to_next_level) * 100) | round(1) if initial_state.player.xp_to_next_level else 0 }}%;"
+          ></div>
         </div>
       </div>
 
-      <div class="stats-bar" aria-label="Study statistics">
-        <div class="stat-pill">
-          <span class="stat-label">Sessions</span>
-          <span class="stat-value" id="stat-sessions">{{ initial_state.stats.sessions_completed }}</span>
-        </div>
-        <div class="stat-pill">
-          <span class="stat-label">Minutes</span>
-          <span class="stat-value" id="stat-minutes">{{ initial_state.stats.minutes_studied }}</span>
-        </div>
-        <div class="save-indicator" id="save-indicator" role="status" aria-live="polite">
-          <span class="save-dot"></span>
-          <span id="save-status-text">Synced</span>
-        </div>
-        <button
-          type="button"
-          class="sound-toggle-btn"
-          id="sound-toggle-btn"
-          aria-pressed="true"
-          title="Toggle retro sound effects"
-        >
-          <span id="sound-toggle-icon" aria-hidden="true">🔊</span>
-          <span id="sound-toggle-label">SFX ON</span>
+      <div class="coin-pill" title="Focus Coins">
+        <span class="coin-icon coin-spin" aria-hidden="true">🪙</span>
+        <span class="coin-value" id="player-coins">{{ initial_state.player.coins }}</span>
+      </div>
+
+      <div class="streak-pill" id="streak-pill" data-active="false" title="Focus Streak Multiplier">
+        <span class="streak-flame" aria-hidden="true">🔥</span>
+        <span class="streak-value" id="streak-value">1.0x</span>
+      </div>
+    </div>
+
+    <div class="hud-actions-cluster">
+      <div class="mini-stat-pill" title="Completed Sessions / Minutes">
+        <span>📚 <strong id="stat-sessions">{{ initial_state.stats.sessions_completed }}</strong></span>
+        <span class="mini-sep">·</span>
+        <span>⏱ <strong id="stat-minutes">{{ initial_state.stats.minutes_studied }}</strong>m</span>
+      </div>
+
+      <button type="button" class="btn-hud btn-hud-demo" id="hud-demo-btn" title="Arm 10-second Demo Mode">
+        ⚡ 10s Demo
+      </button>
+
+      <button
+        type="button"
+        class="btn-hud sound-toggle-btn"
+        id="sound-toggle-btn"
+        aria-pressed="true"
+        title="Toggle retro sound effects"
+      >
+        <span id="sound-toggle-icon" aria-hidden="true">🔊</span>
+        <span id="sound-toggle-label">ON</span>
+      </button>
+
+      <div class="reset-controls">
+        <button type="button" class="btn-hud btn-hud-reset" id="reset-progress-trigger" title="Reset Demo State">
+          ↺ Reset
         </button>
+        <div class="reset-confirm-bar hidden" id="reset-confirm-bar">
+          <button type="button" class="btn btn-danger btn-xs" id="confirm-reset-btn">Confirm</button>
+          <button type="button" class="btn btn-secondary btn-xs" id="cancel-reset-btn">Cancel</button>
+        </div>
       </div>
     </div>
   </header>
 
-  <nav class="view-tabs" aria-label="Workspace sections">
-    <button type="button" class="view-tab-btn active" id="tab-study-btn" data-view="study">
-      Study Workspace
-    </button>
-    <button type="button" class="view-tab-btn" id="tab-shop-btn" data-view="shop">
-      Bait Shop &amp; Throw Zone
-      <span class="tab-pill-count" id="total-bait-badge">1</span>
-    </button>
-    <button type="button" class="view-tab-btn" id="tab-dex-btn" data-view="dex">
-      Creature Dex
-      <span class="tab-pill-count" id="dex-tab-count">1/8</span>
-    </button>
-  </nav>
+  <!-- Main 16:9 Widescreen Cockpit Grid (60% Left / 40% Right) -->
+  <main class="cockpit-grid">
+    <!-- LEFT PANEL (60%): Live Animated Scenic Train Cabin & Focus Controls -->
+    <section class="train-cabin-panel" aria-label="Scenic Train Study Cabin">
+      <!-- Live Scenic Train Window -->
+      <div class="train-window-stage">
+        <canvas class="train-scenery-canvas" id="train-scenery-canvas" aria-label="Animated scenic train window"></canvas>
 
-  <main class="workspace-grid" id="view-study">
-    <!-- Session Complete Banner (hidden until 00:00 completion) -->
-    <section
-      class="completion-banner hidden"
-      id="completion-banner"
-      role="region"
-      aria-label="Session Complete"
-    >
-      <div class="completion-content">
-        <div class="completion-badges">
-          <span class="completion-badge">Session Complete!</span>
-          <span class="levelup-badge hidden" id="levelup-badge">Level Up!</span>
-        </div>
-        <h2 class="completion-heading" id="completion-heading">Nice work staying locked in.</h2>
-        <p class="completion-meta" id="completion-meta">
-          Logged to your study record.
-        </p>
-        <p class="completion-perk-note hidden" id="completion-perk-note"></p>
-        <div class="reward-breakdown" id="reward-breakdown">
-          <span class="reward-chip reward-xp" id="reward-xp">+0 XP</span>
-          <span class="reward-chip reward-coins" id="reward-coins">+0 Focus Coins</span>
-          <span class="reward-chip reward-aura" id="reward-aura">+0 Aura</span>
-        </div>
-      </div>
-      <div class="completion-actions">
-        <button type="button" class="btn btn-secondary" id="goto-throw-zone-btn">
-          Break-Time Throw Zone
-        </button>
-        <button type="button" class="btn btn-primary" id="new-session-btn">
-          Start Another Session
-        </button>
-      </div>
-    </section>
+        <!-- Train Cabin Interior Overlay -->
+        <div class="cabin-window-frame" aria-hidden="true"></div>
 
-    <!-- Left Column: Setup + Timer -->
-    <section class="card focus-card" aria-label="Study Session and Timer">
-      <div class="card-header">
-        <div>
-          <span class="eyebrow">Active Focus Workspace</span>
-          <h2 class="card-title">Deep Study Session</h2>
-        </div>
-        <span class="status-badge" id="session-status-badge">Ready</span>
-      </div>
-
-      <div class="setup-group">
-        <label class="field-label" for="study-goal-input">Study Goal</label>
-        <input
-          type="text"
-          id="study-goal-input"
-          class="text-input"
-          maxlength="200"
-          placeholder="e.g., Finish DBMS normalization notes"
-          value="{{ initial_state.active_session.goal }}"
-          autocomplete="off"
-        >
-      </div>
-
-      <div class="setup-group">
-        <div class="label-row">
-          <span class="field-label">Session Duration</span>
-          <span class="field-hint" id="duration-lock-hint">Pick a preset or test with Demo Mode</span>
-        </div>
-        <div class="preset-row" id="preset-row" role="group" aria-label="Session duration presets">
-          <button type="button" class="preset-btn" data-seconds="900">15 min</button>
-          <button type="button" class="preset-btn active" data-seconds="1500">25 min</button>
-          <button type="button" class="preset-btn" data-seconds="2700">45 min</button>
-          <button type="button" class="preset-btn preset-demo" data-seconds="10" data-demo="true">
-            10s Demo Mode
-          </button>
-        </div>
-      </div>
-
-      <div class="timer-stage">
-        <div class="timer-ring" aria-live="off">
-          <svg class="progress-svg" viewBox="0 0 220 220" aria-hidden="true">
-            <circle class="progress-track" cx="110" cy="110" r="98"></circle>
-            <circle class="progress-fill" id="timer-progress-circle" cx="110" cy="110" r="98"></circle>
-          </svg>
-          <div class="timer-readout">
-            <div class="timer-digits" id="timer-display">25:00</div>
-            <div class="timer-subtext" id="timer-subtext">Tab-refocus guard arms when running</div>
+        <!-- Status & Aura Pill floating top-left inside cabin -->
+        <div class="cabin-top-badges">
+          <span class="status-badge" id="session-status-badge">Ready</span>
+          <div class="save-indicator" id="save-indicator" role="status" aria-live="polite">
+            <span class="save-dot"></span>
+            <span id="save-status-text">Synced</span>
           </div>
         </div>
 
-        <div class="timer-controls">
-          <button type="button" class="btn btn-primary btn-lg" id="start-pause-btn">Start Focus</button>
-          <button type="button" class="btn btn-secondary btn-lg" id="reset-btn">Reset</button>
-        </div>
-      </div>
-    </section>
+        <!-- Cozy Desk Lamp & Interactive Companion sitting at the window -->
+        <div class="cabin-companion-corner">
+          <div class="cabin-desk-lamp" aria-hidden="true">
+            <svg viewBox="0 0 64 72" class="lamp-svg">
+              <ellipse cx="32" cy="30" rx="26" ry="18" fill="rgba(251, 191, 36, 0.24)" />
+              <path d="M18 30 L46 30 L39 14 L25 14 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="2" />
+              <rect x="30" y="30" width="4" height="26" fill="#d97706" rx="2" />
+              <ellipse cx="32" cy="58" rx="14" ry="4" fill="#92400e" />
+            </svg>
+          </div>
 
-    <!-- Right Column: Study Companion HUD + Quick Scratchpad -->
-    <div class="right-column">
-      <section
-        class="card companion-card"
-        id="companion-card"
-        data-aura-mood="high"
-        aria-label="Study Companion"
-      >
-        <div class="companion-top">
           <div
             class="companion-avatar-wrap"
             id="companion-avatar-wrap"
@@ -208,206 +133,260 @@
             </div>
           </div>
 
-          <div class="companion-info">
+          <div class="cabin-companion-meta" id="companion-card" data-aura-mood="high">
             <div class="companion-title-row">
-              <span class="eyebrow">Study Companion</span>
-              <span class="rarity-badge" id="companion-rarity">
-                {{ initial_state.player.active_companion.rarity }}
-              </span>
+              <span class="companion-name" id="companion-name">{{ initial_state.player.active_companion.name }}</span>
+              <span class="rarity-badge" id="companion-rarity">{{ initial_state.player.active_companion.rarity }}</span>
             </div>
-            <h2 class="companion-name" id="companion-name">
-              {{ initial_state.player.active_companion.name }}
-            </h2>
-            <p class="companion-perk" id="companion-perk">
-              Perk: {{ initial_state.player.active_companion.perk_text }}
-            </p>
+            <p class="companion-perk" id="companion-perk">{{ initial_state.player.active_companion.perk_text }}</p>
           </div>
         </div>
 
+        <!-- Companion Speech Bubble -->
         <div class="companion-speech-bubble hidden" id="companion-speech-bubble" role="status" aria-live="polite">
           <span class="speech-heart" id="companion-speech-heart" aria-hidden="true">💛</span>
           <span class="speech-text" id="companion-speech-text"></span>
         </div>
 
-        <div class="aura-section">
-          <div class="aura-header">
-            <span class="aura-label">Focus Aura</span>
-            <div class="aura-meta">
+        <!-- Visual Journey Progress Track along bottom of train window -->
+        <div class="journey-track-bar" aria-label="Session Journey Progress">
+          <span class="station-tag">🚉 Station A</span>
+          <div class="journey-rail">
+            <div class="journey-progress-fill" id="journey-progress-fill" style="width: 0%;"></div>
+            <div class="journey-train-icon" id="journey-train-icon" style="left: 0%;">🚂</div>
+          </div>
+          <span class="station-tag">🏁 Station B <em id="journey-pct-label">0%</em></span>
+        </div>
+      </div>
+
+      <!-- Session Complete Banner (compact glass banner when session finishes) -->
+      <section class="completion-banner hidden" id="completion-banner" role="region" aria-label="Session Complete">
+        <div class="completion-left">
+          <div class="completion-badges">
+            <span class="completion-badge">Journey Complete!</span>
+            <span class="levelup-badge hidden" id="levelup-badge">Level Up!</span>
+          </div>
+          <h2 class="completion-heading" id="completion-heading">Nice work staying locked in.</h2>
+          <p class="completion-meta" id="completion-meta">Logged to your study record.</p>
+          <p class="completion-perk-note hidden" id="completion-perk-note"></p>
+        </div>
+        <div class="completion-right">
+          <div class="reward-breakdown" id="reward-breakdown">
+            <span class="reward-chip reward-xp" id="reward-xp">+0 XP</span>
+            <span class="reward-chip reward-coins" id="reward-coins">+0 Coins</span>
+            <span class="reward-chip reward-aura" id="reward-aura">+0 Aura</span>
+          </div>
+          <div class="completion-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="goto-throw-zone-btn">Throw Bait</button>
+            <button type="button" class="btn btn-primary btn-sm" id="new-session-btn">Next Trip</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Crisp Glassmorphic Controls Deck -->
+      <div class="cabin-controls-deck">
+        <div class="controls-top-row">
+          <div class="goal-input-wrap">
+            <label class="sr-only" for="study-goal-input">Study Goal</label>
+            <input
+              type="text"
+              id="study-goal-input"
+              class="text-input"
+              maxlength="200"
+              placeholder="What's your study destination? (e.g., DBMS Normalization)"
+              value="{{ initial_state.active_session.goal }}"
+              autocomplete="off"
+            >
+          </div>
+
+          <div class="preset-row" id="preset-row" role="group" aria-label="Session duration presets">
+            <button type="button" class="preset-btn" data-seconds="900">15m</button>
+            <button type="button" class="preset-btn active" data-seconds="1500">25m</button>
+            <button type="button" class="preset-btn" data-seconds="2700">45m</button>
+            <button type="button" class="preset-btn preset-demo" data-seconds="10" data-demo="true">10s</button>
+          </div>
+          <span class="sr-only" id="duration-lock-hint"></span>
+        </div>
+
+        <div class="controls-bottom-row">
+          <!-- Compact Timer Readout -->
+          <div class="timer-pill-box">
+            <svg class="progress-svg-mini" viewBox="0 0 60 60" aria-hidden="true">
+              <circle class="progress-track" cx="30" cy="30" r="25"></circle>
+              <circle class="progress-fill" id="timer-progress-circle" cx="30" cy="30" r="25"></circle>
+            </svg>
+            <div>
+              <div class="timer-digits" id="timer-display">25:00</div>
+              <div class="timer-subtext" id="timer-subtext">Tab guard arms on Start</div>
+            </div>
+          </div>
+
+          <!-- Primary Focus Buttons -->
+          <div class="timer-controls">
+            <button type="button" class="btn btn-primary" id="start-pause-btn">Start Focus</button>
+            <button type="button" class="btn btn-secondary" id="reset-btn">Reset</button>
+            <button type="button" class="btn btn-mint" id="complete-now-btn" title="Complete current session now">Complete</button>
+          </div>
+
+          <!-- Focus Aura Meter + Scratchpad Drawer Toggle -->
+          <div class="aura-compact-box">
+            <div class="aura-header">
+              <span class="aura-label">Aura</span>
               <span class="aura-mood-pill" id="aura-mood-pill">Cozy &amp; Radiant</span>
               <span class="aura-value" id="aura-value">{{ initial_state.player.aura }}%</span>
             </div>
+            <div class="aura-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="aura-bar-wrap">
+              <div class="aura-fill" id="aura-fill" style="width: {{ initial_state.player.aura }}%;"></div>
+            </div>
+            <span class="sr-only" id="aura-hint"></span>
           </div>
-          <div class="aura-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="aura-bar-wrap">
-            <div
-              class="aura-fill"
-              id="aura-fill"
-              style="width: {{ initial_state.player.aura }}%;"
-            ></div>
+
+          <button type="button" class="btn btn-glass" id="scratchpad-toggle-btn" aria-expanded="false">
+            📝 Notes
+          </button>
+        </div>
+
+        <!-- Compact Quick Scratchpad Drawer -->
+        <div class="scratchpad-drawer hidden" id="scratchpad-drawer">
+          <div class="scratchpad-drawer-head">
+            <span class="eyebrow">Quick Scratchpad / Where I Left Off</span>
+            <span class="last-line-preview" id="last-line-preview">
+              Anchor: <em id="last-line-text">Nothing written yet</em>
+            </span>
           </div>
-          <p class="aura-hint" id="aura-hint">
-            Higher Focus Aura multiplies your XP &amp; Coin rewards. Stay in this tab to protect it!
-          </p>
+          <label class="sr-only" for="scratchpad-input">Quick Scratchpad</label>
+          <textarea
+            id="scratchpad-input"
+            class="scratchpad-textarea"
+            maxlength="5000"
+            placeholder="- Reviewing 3NF decomposition rules&#10;- Next: solve example table #4 for BCNF"
+          >{{ initial_state.active_session.scratchpad }}</textarea>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="card scratchpad-card" aria-label="Quick Scratchpad">
-        <div class="card-header">
-          <div>
-            <span class="eyebrow">Context Anchor</span>
-            <h2 class="card-title">Quick Scratchpad / Where I Left Off</h2>
+    <!-- RIGHT PANEL (40%): Tabbed Game Hub -->
+    <aside class="game-hub-panel" aria-label="Game Hub">
+      <nav class="hub-tabs" aria-label="Game Hub Sections">
+        <button type="button" class="hub-tab-btn active" id="tab-throw-btn" data-hub="throw">
+          🌿 Throw <span class="tab-pill-count" id="total-bait-badge">1</span>
+        </button>
+        <button type="button" class="hub-tab-btn" id="tab-shop-btn" data-hub="shop">
+          🛒 Shop
+        </button>
+        <button type="button" class="hub-tab-btn" id="tab-dex-btn" data-hub="dex">
+          🐾 Dex <span class="tab-pill-count" id="dex-tab-count">1/8</span>
+        </button>
+        <button type="button" class="hub-tab-btn" id="tab-upgrades-btn" data-hub="upgrades">
+          ✨ Upgrades
+        </button>
+      </nav>
+
+      <div class="hub-panes">
+        <!-- TAB 1: Throw Sanctuary -->
+        <section class="hub-pane" id="hub-pane-throw" aria-label="Throw Sanctuary">
+          <div class="pane-header-row">
+            <div>
+              <span class="eyebrow">Break-Time Gacha</span>
+              <h2 class="pane-title">Throw Sanctuary</h2>
+            </div>
+            <span class="status-badge" id="collection-count-badge">1 / 8 Unlocked</span>
           </div>
-        </div>
 
-        <p class="scratchpad-help">
-          Jot down your current sub-step or train of thought. If you drift to another tab, we'll show
-          your last line right when you come back.
-        </p>
-
-        <label class="sr-only" for="scratchpad-input">Quick Scratchpad</label>
-        <textarea
-          id="scratchpad-input"
-          class="scratchpad-textarea"
-          maxlength="5000"
-          placeholder="- Reviewing 3NF decomposition rules&#10;- Next: solve example table #4 for BCNF"
-        >{{ initial_state.active_session.scratchpad }}</textarea>
-
-        <div class="scratchpad-footer">
-          <span class="last-line-preview" id="last-line-preview">
-            Last line anchor: <em id="last-line-text">Nothing written yet</em>
-          </span>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <!-- Bait Shop, Sanctuary Upgrades & Break-Time Throw Zone -->
-  <section class="shop-grid hidden" id="view-shop" aria-label="Bait Shop and Break-Time Throw Zone">
-    <!-- Left: Bait Shop + Sanctuary Upgrades -->
-    <div class="left-shop-column">
-      <section class="card shop-card" aria-label="Bait Shop">
-        <div class="card-header">
-          <div>
-            <span class="eyebrow">Spend Focus Coins</span>
-            <h2 class="card-title">Bait Shop &amp; Inventory</h2>
+          <div class="anti-distraction-banner hidden" id="throw-lock-banner" role="alert">
+            Finish your focus session first—your companions are waiting on break!
           </div>
-          <span class="status-badge" id="shop-coins-badge">0 Coins</span>
-        </div>
 
-        <p class="scratchpad-help">
-          Unlock higher-tier treats as you level up. Better bait boosts your odds for
-          <strong>Rare</strong> and <strong>Legendary</strong> study companions!
-        </p>
-
-        <div class="shop-feedback hidden" id="shop-feedback" role="status" aria-live="polite"></div>
-
-        <div class="bait-shop-list" id="bait-shop-list"></div>
-      </section>
-
-      <section class="card upgrades-card" aria-label="Sanctuary Upgrades">
-        <div class="card-header">
-          <div>
-            <span class="eyebrow">Permanent Buffs</span>
-            <h2 class="card-title">Sanctuary Upgrades</h2>
-          </div>
-        </div>
-        <p class="scratchpad-help">
-          Invest Focus Coins into cozy study gear that boosts every completed session.
-        </p>
-        <div class="upgrades-list" id="upgrades-list"></div>
-      </section>
-    </div>
-
-    <!-- Right: Break-Time Throw Zone -->
-    <div class="right-column">
-      <section class="card throw-card" aria-label="Break-Time Throw Zone">
-        <div class="card-header">
-          <div>
-            <span class="eyebrow">Break-Time Gacha</span>
-            <h2 class="card-title">Throw for Study Companions</h2>
-          </div>
-          <span class="status-badge" id="collection-count-badge">1 / 8 Unlocked</span>
-        </div>
-
-        <div class="anti-distraction-banner hidden" id="throw-lock-banner" role="alert">
-          Finish your focus session first—your companions are waiting on break!
-        </div>
-
-        <div class="throw-stage" id="throw-stage">
           <div class="meadow-scene" id="meadow-scene">
             <canvas class="meadow-canvas" id="meadow-canvas" aria-label="Interactive Sanctuary Meadow"></canvas>
             <div class="meadow-lock-overlay hidden" id="meadow-lock-overlay">
-              <div class="meadow-lock-badge">💤 Studying Mode Active</div>
-              <p class="meadow-lock-text">
-                Finish your focus session first—your companions are waiting on break!
-              </p>
+              <div class="meadow-lock-badge">🚂 Train in Motion</div>
+              <p class="meadow-lock-text">Finish your study trip first to throw bait!</p>
             </div>
             <p class="meadow-caption" id="meadow-caption">
-              Hover &amp; click any bush (Left Meadow, Center Glow-Tree, Right Crystal Pond) or drag to sling bait!
+              Click a glowing bush (Left Meadow, Center Glow-Tree, Right Crystal Pond) to launch bait!
             </p>
           </div>
 
           <div class="bait-selector-row" id="bait-selector-row" role="group" aria-label="Select bait to throw"></div>
 
-          <button type="button" class="btn btn-primary btn-lg btn-block" id="throw-bait-btn">
+          <button type="button" class="btn btn-primary btn-block" id="throw-bait-btn">
             Throw Crunchy Berry
           </button>
-        </div>
 
-        <!-- Catch Reveal Card -->
-        <div class="catch-reveal hidden" id="catch-reveal-card" data-rarity="Common">
-          <div class="catch-reveal-top">
-            <span class="catch-status-pill" id="catch-status-pill">NEW DISCOVERY!</span>
-            <span class="catch-rarity-pill" id="catch-rarity-pill">Common</span>
-          </div>
-          <div class="catch-body">
-            <div class="catch-emoji-orb" id="catch-sprite-slot"></div>
-            <div class="catch-details">
-              <h3 class="catch-name" id="catch-name">Shelly the Snail</h3>
-              <p class="catch-perk" id="catch-perk">+5% Focus Coins on completed sessions</p>
-              <p class="catch-bonus hidden" id="catch-bonus"></p>
+          <!-- Catch Reveal Card -->
+          <div class="catch-reveal hidden" id="catch-reveal-card" data-rarity="Common">
+            <div class="catch-reveal-top">
+              <span class="catch-status-pill" id="catch-status-pill">NEW DISCOVERY!</span>
+              <span class="catch-rarity-pill" id="catch-rarity-pill">Common</span>
+            </div>
+            <div class="catch-body">
+              <div class="catch-emoji-orb" id="catch-sprite-slot"></div>
+              <div class="catch-details">
+                <h3 class="catch-name" id="catch-name">Shelly the Snail</h3>
+                <p class="catch-perk" id="catch-perk">+5% Focus Coins on completed sessions</p>
+                <p class="catch-bonus hidden" id="catch-bonus"></p>
+              </div>
+            </div>
+            <div class="catch-actions">
+              <button type="button" class="btn btn-primary btn-sm btn-block" id="equip-caught-btn">
+                Set as Active Companion
+              </button>
             </div>
           </div>
-          <div class="catch-actions">
-            <button type="button" class="btn btn-primary" id="equip-caught-btn">
-              Set as Active Companion
-            </button>
+        </section>
+
+        <!-- TAB 2: Bait Shop -->
+        <section class="hub-pane hidden" id="hub-pane-shop" aria-label="Bait Shop">
+          <div class="pane-header-row">
+            <div>
+              <span class="eyebrow">Spend Focus Coins</span>
+              <h2 class="pane-title">Bait Shop</h2>
+            </div>
+            <span class="status-badge" id="shop-coins-badge">0 Coins</span>
           </div>
-        </div>
-      </section>
-    </div>
-  </section>
+          <div class="shop-feedback hidden" id="shop-feedback" role="status" aria-live="polite"></div>
+          <div class="bait-shop-list" id="bait-shop-list"></div>
+        </section>
 
-  <!-- Creature Dex View -->
-  <section class="dex-view hidden" id="view-dex" aria-label="Creature Dex">
-    <div class="card dex-card">
-      <div class="card-header">
-        <div>
-          <span class="eyebrow">Sanctuary Collection</span>
-          <h2 class="card-title">Creature Dex</h2>
-        </div>
-        <span class="status-badge" id="dex-count-badge">1 / 8 Unlocked</span>
-      </div>
-      <p class="scratchpad-help">
-        Every study companion grants a real passive perk when equipped. Catch missing companions in
-        the Break-Time Throw Zone!
-      </p>
-      <div class="dex-grid" id="creature-dex-grid"></div>
-    </div>
-  </section>
+        <!-- TAB 3: Creature Dex -->
+        <section class="hub-pane hidden" id="hub-pane-dex" aria-label="Creature Dex">
+          <div class="pane-header-row">
+            <div>
+              <span class="eyebrow">Sanctuary Collection</span>
+              <h2 class="pane-title">Creature Dex</h2>
+            </div>
+            <span class="status-badge" id="dex-count-badge">1 / 8 Unlocked</span>
+          </div>
+          <div class="dex-grid" id="creature-dex-grid"></div>
+        </section>
 
-  <footer class="app-footer">
-    <span class="footer-note">Focus Buddy · Local persistence in <code>data.json</code></span>
-    <div class="reset-controls">
-      <button type="button" class="btn-link-muted" id="reset-progress-trigger">
-        Reset Progress
-      </button>
-      <div class="reset-confirm-bar hidden" id="reset-confirm-bar">
-        <span class="reset-confirm-text">Reset all XP, Coins, Companions &amp; stats?</span>
-        <button type="button" class="btn btn-danger btn-sm" id="confirm-reset-btn">Yes, Reset</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="cancel-reset-btn">Cancel</button>
+        <!-- TAB 4: Sanctuary Upgrades -->
+        <section class="hub-pane hidden" id="hub-pane-upgrades" aria-label="Sanctuary Upgrades">
+          <div class="pane-header-row">
+            <div>
+              <span class="eyebrow">Permanent Cabin Buffs</span>
+              <h2 class="pane-title">Sanctuary Upgrades</h2>
+            </div>
+          </div>
+          <div class="upgrades-list" id="upgrades-list"></div>
+        </section>
       </div>
-    </div>
-  </footer>
+    </aside>
+  </main>
+</div>
+
+<!-- Full-Screen Level-Up Celebration Overlay -->
+<div class="levelup-overlay hidden" id="levelup-overlay" role="dialog" aria-modal="true" aria-labelledby="levelup-overlay-title">
+  <div class="levelup-rays" aria-hidden="true"></div>
+  <div class="levelup-modal">
+    <div class="levelup-crown" aria-hidden="true">👑</div>
+    <span class="levelup-tag">MILESTONE UNLOCKED</span>
+    <h2 class="levelup-title" id="levelup-overlay-title">LEVEL UP!</h2>
+    <p class="levelup-level-num" id="levelup-overlay-level">Level 2</p>
+    <p class="levelup-perk-callout" id="levelup-overlay-perk">New treats &amp; sanctuary power unlocked!</p>
+    <button type="button" class="btn btn-primary btn-lg" id="levelup-overlay-close">Awesome! Keep Going</button>
+  </div>
 </div>
 
 <!-- Tab-Switch Refocus Overlay -->

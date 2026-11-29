@@ -2,10 +2,12 @@
   "use strict";
 
   const RARITY_PALETTES = {
-    Common: { beam: "#10b981", glow: "#e2e8f0", confetti: ["#10b981", "#6ee7b7", "#e2e8f0"] },
-    Rare: { beam: "#818cf8", glow: "#a855f7", confetti: ["#60a5fa", "#a855f7", "#c4b5fd"] },
-    Legendary: { beam: "#fbbf24", glow: "#f97316", confetti: ["#fbbf24", "#fde047", "#f97316", "#fffbeb"] },
+    Common: { beam: "#10b981", glow: "#6ee7b7", flash: "rgba(16, 185, 129, 0.42)", confetti: ["#10b981", "#6ee7b7", "#a7f3d0", "#ffffff"] },
+    Rare: { beam: "#3b82f6", glow: "#60a5fa", flash: "rgba(59, 130, 246, 0.48)", confetti: ["#3b82f6", "#60a5fa", "#a855f7", "#e0f2fe"] },
+    Legendary: { beam: "#fbbf24", glow: "#f97316", flash: "rgba(251, 191, 36, 0.56)", confetti: ["#fbbf24", "#fde047", "#f43f5e", "#38bdf8", "#a855f7"] },
   };
+
+  const RAINBOW_COLORS = ["#f43f5e", "#fb923c", "#fbbf24", "#10b981", "#38bdf8", "#a855f7"];
 
   const BAIT_COLORS = {
     berry: { main: "#6366f1", accent: "#a5b4fc", leaf: "#10b981" },
@@ -539,21 +541,22 @@
       if (this.sequence.phase === "arc") {
         const t = Math.min(1, (now - this.sequence.startTime) / 520);
         const pt = this._parabolicPoint(t, sx, sy, tx, ty);
+        const rColor = RAINBOW_COLORS[Math.floor(t * RAINBOW_COLORS.length * 2) % RAINBOW_COLORS.length];
         this.particles.push({
           kind: "spark",
-          x: pt.x + (Math.random() - 0.5) * 4,
-          y: pt.y + (Math.random() - 0.5) * 4,
+          x: pt.x + (Math.random() - 0.5) * 6,
+          y: pt.y + (Math.random() - 0.5) * 6,
           vx: 0,
-          vy: 0.3,
+          vy: 0.25,
           gravity: 0,
-          size: 2.5,
-          color: "#fbbf24",
+          size: 3.4,
+          color: rColor,
           life: 1,
-          decay: 0.06,
+          decay: 0.045,
         });
-        this._drawBaitToken(ctx, pt.x, pt.y, this.sequence.baitId, t * Math.PI * 3, 1.05);
+        this._drawBaitToken(ctx, pt.x, pt.y, this.sequence.baitId, t * Math.PI * 3, 1.12);
       } else if (this.sequence.phase === "rustle") {
-        if (now - this.sequence.lastAlertAt > 420) {
+        if (now - this.sequence.lastAlertAt > 260) {
           this.sequence.lastAlertAt = now;
           this._spawnAlertSymbol(tx, ty, Math.random() > 0.45 ? "!" : "?");
           this._spawnLeaves(tx, ty);
@@ -561,14 +564,19 @@
       } else if (this.sequence.phase === "beam") {
         const t = Math.min(1, (now - this.sequence.startTime) / 480);
         const pal = RARITY_PALETTES[this.sequence.rarity] || RARITY_PALETTES.Common;
-        const beamW = 36 + Math.sin(t * Math.PI) * 26;
+        const beamW = 44 + Math.sin(t * Math.PI) * 32;
         const grad = ctx.createLinearGradient(tx - beamW / 2, 0, tx + beamW / 2, 0);
         grad.addColorStop(0, "transparent");
         grad.addColorStop(0.5, pal.beam);
         grad.addColorStop(1, "transparent");
 
         ctx.save();
-        ctx.globalAlpha = 0.72 * (1 - t * 0.25);
+        // Rarity colour flash across meadow
+        ctx.fillStyle = pal.flash;
+        ctx.globalAlpha = Math.max(0, 1 - t * 1.15);
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        ctx.globalAlpha = 0.85 * (1 - t * 0.2);
         ctx.fillStyle = grad;
         ctx.fillRect(tx - beamW / 2, 0, beamW, ty + 10);
         ctx.restore();
