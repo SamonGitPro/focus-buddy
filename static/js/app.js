@@ -1,0 +1,1100 @@
+(() => {
+  "use strict";
+
+  const initialStateEl = document.getElementById("initial-state-data");
+  const initialState = initialStateEl ? JSON.parse(initialStateEl.textContent) : {};
+  const catalogEl = document.getElementById("catalog-data");
+  const catalog = catalogEl ? JSON.parse(catalogEl.textContent) : { baits: [], companions: [] };
+
+  // DOM references
+  const goalInput = document.getElementById("study-goal-input");
+  const scratchpadInput = document.getElementById("scratchpad-input");
+  const presetButtons = Array.from(document.querySelectorAll(".preset-btn"));
+  const durationLockHint = document.getElementById("duration-lock-hint");
+
+  const timerDisplay = document.getElementById("timer-display");
+  const timerSubtext = document.getElementById("timer-subtext");
+  const progressCircle = document.getElementById("timer-progress-circle");
+  const statusBadge = document.getElementById("session-status-badge");
+  const startPauseBtn = document.getElementById("start-pause-btn");
+  const resetBtn = document.getElementById("reset-btn");
+
+  const statSessions = document.getElementById("stat-sessions");
+  const statMinutes = document.getElementById("stat-minutes");
+  const saveIndicator = document.getElementById("save-indicator");
+  const saveStatusText = document.getElementById("save-status-text");
+  const lastLineText = document.getElementById("last-line-text");
+
+  // Player & Companion HUD references
+  const playerLevelEl = document.getElementById("player-level");
+  const playerXpText = document.getElementById("player-xp-text");
+  const playerXpBarWrap = document.getElementById("player-xp-bar-wrap");
+  const playerXpFill = document.getElementById("player-xp-fill");
+  const playerCoinsEl = document.getElementById("player-coins");
+
+  const companionCard = document.getElementById("companion-card");
+  const companionEmoji = document.getElementById("companion-emoji");
+  const companionName = document.getElementById("companion-name");
+  const companionRarity = document.getElementById("companion-rarity");
+  const companionPerk = document.getElementById("companion-perk");
+  const auraMoodPill = document.getElementById("aura-mood-pill");
+  const auraValueEl = document.getElementById("aura-value");
+  const auraBarWrap = document.getElementById("aura-bar-wrap");
+  const auraFill = document.getElementById("aura-fill");
+  const auraHintEl = document.getElementById("aura-hint");
+
+  // Completion banner references
+  const completionBanner = document.getElementById("completion-banner");
+  const levelupBadge = document.getElementById("levelup-badge");
+  const completionHeading = document.getElementById("completion-heading");
+  const completionMeta = document.getElementById("completion-meta");
+  const completionPerkNote = document.getElementById("completion-perk-note");
+  const rewardXpChip = document.getElementById("reward-xp");
+  const rewardCoinsChip = document.getElementById("reward-coins");
+  const rewardAuraChip = document.getElementById("reward-aura");
+  const gotoThrowZoneBtn = document.getElementById("goto-throw-zone-btn");
+  const newSessionBtn = document.getElementById("new-session-btn");
+
+  // View tab & Shop / Upgrades / Dex references
+  const tabStudyBtn = document.getElementById("tab-study-btn");
+  const tabShopBtn = document.getElementById("tab-shop-btn");
+  const tabDexBtn = document.getElementById("tab-dex-btn");
+  const viewStudy = document.getElementById("view-study");
+  const viewShop = document.getElementById("view-shop");
+  const viewDex = document.getElementById("view-dex");
+  const totalBaitBadge = document.getElementById("total-bait-badge");
+  const dexTabCount = document.getElementById("dex-tab-count");
+  const shopCoinsBadge = document.getElementById("shop-coins-badge");
+  const shopFeedback = document.getElementById("shop-feedback");
+  const baitShopList = document.getElementById("bait-shop-list");
+  const upgradesList = document.getElementById("upgrades-list");
+  const collectionCountBadge = document.getElementById("collection-count-badge");
+  const throwLockBanner = document.getElementById("throw-lock-banner");
+  const meadowScene = document.getElementById("meadow-scene");
+  const flyingBaitEl = document.getElementById("flying-bait");
+  const meadowCaption = document.getElementById("meadow-caption");
+  const baitSelectorRow = document.getElementById("bait-selector-row");
+  const throwBaitBtn = document.getElementById("throw-bait-btn");
+  const catchRevealCard = document.getElementById("catch-reveal-card");
+  const catchStatusPill = document.getElementById("catch-status-pill");
+  const catchRarityPill = document.getElementById("catch-rarity-pill");
+  const catchEmoji = document.getElementById("catch-emoji");
+  const catchName = document.getElementById("catch-name");
+  const catchPerk = document.getElementById("catch-perk");
+  const catchBonus = document.getElementById("catch-bonus");
+  const equipCaughtBtn = document.getElementById("equip-caught-btn");
+  const dexCountBadge = document.getElementById("dex-count-badge");
+  const creatureDexGrid = document.getElementById("creature-dex-grid");
+
+  // Reset controls
+  const resetProgressTrigger = document.getElementById("reset-progress-trigger");
+  const resetConfirmBar = document.getElementById("reset-confirm-bar");
+  const confirmResetBtn = document.getElementById("confirm-reset-btn");
+  const cancelResetBtn = document.getElementById("cancel-reset-btn");
+
+  // Refocus modal references
+  const refocusModal = document.getElementById("refocus-modal");
+  const refocusAuraPill = document.getElementById("refocus-aura-pill");
+  const awayDurationText = document.getElementById("away-duration-text");
+  const refocusCompanionEmoji = document.getElementById("refocus-companion-emoji");
+  const refocusCompanionMessage = document.getElementById("refocus-companion-message");
+  const refocusPerkNote = document.getElementById("refocus-perk-note");
+  const refocusGoalText = document.getElementById("refocus-goal-text");
+  const refocusNoteText = document.getElementById("refocus-note-text");
+  const resumeFocusBtn = document.getElementById("resume-focus-btn");
+
+  const RING_RADIUS = 98;
+  const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+  progressCircle.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
+
+  // Client workspace state (synced to Flask / data.json)
+  const active = initialState.active_session || {};
+  const defaultPlayer = {
+    level: 1,
+    xp: 0,
+    xp_to_next_level: 100,
+    coins: 0,
+    aura: 100,
+    unlocked_companions: ["snail"],
+    inventory: { berry: 1, apple: 0, truffle: 0 },
+    upgrades: { desk_lamp: 0, focus_journal: 0, aura_bell: 0 },
+    active_companion: {
+      id: "snail",
+      name: "Shelly the Snail",
+      rarity: "Starter",
+      emoji: "🐌",
+      perk_text: "+5% Focus Coins on completed sessions",
+      grace_seconds: catalog.base_grace_seconds || 3,
+    },
+  };
+
+  const state = {
+    goal: active.goal || "",
+    durationSeconds: Number(active.duration_seconds) > 0 ? Number(active.duration_seconds) : 1500,
+    remainingSeconds:
+      typeof active.remaining_seconds === "number" && active.remaining_seconds >= 0
+        ? active.remaining_seconds
+        : 1500,
+    scratchpad: active.scratchpad || "",
+    isDemo: Boolean(active.is_demo),
+    // Never auto-start ticking on page refresh; restore as paused if it was running
+    status: active.status === "running" ? "paused" : active.status || "idle",
+    awaySinceMs: null,
+    selectedBaitId: "berry",
+    isThrowing: false,
+    lastCaughtId: null,
+    player: {
+      ...defaultPlayer,
+      ...(initialState.player || {}),
+      inventory: {
+        ...defaultPlayer.inventory,
+        ...((initialState.player && initialState.player.inventory) || {}),
+      },
+      upgrades: {
+        ...defaultPlayer.upgrades,
+        ...((initialState.player && initialState.player.upgrades) || {}),
+      },
+      active_companion: {
+        ...defaultPlayer.active_companion,
+        ...((initialState.player && initialState.player.active_companion) || {}),
+      },
+    },
+  };
+
+  if (state.status === "completed" && state.remainingSeconds === 0) {
+    state.remainingSeconds = state.durationSeconds;
+    state.status = "idle";
+  }
+
+  goalInput.value = state.goal;
+  scratchpadInput.value = state.scratchpad;
+
+  let tickIntervalId = null;
+  let saveDebounceId = null;
+  let secondsSinceLastSync = 0;
+
+  function formatTime(totalSeconds) {
+    const safe = Math.max(0, Math.floor(totalSeconds));
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function formatAwayDuration(seconds) {
+    const safe = Math.max(1, Math.round(seconds));
+    if (safe < 60) {
+      return `${safe} ${safe === 1 ? "second" : "seconds"}`;
+    }
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    const minLabel = `${mins} ${mins === 1 ? "minute" : "minutes"}`;
+    if (secs === 0) {
+      return minLabel;
+    }
+    return `${minLabel} ${secs} ${secs === 1 ? "second" : "seconds"}`;
+  }
+
+  function getLastScratchpadLine() {
+    const lines = scratchpadInput.value
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    return lines.length > 0 ? lines[lines.length - 1] : "";
+  }
+
+  function setSaveStatus(mode, text) {
+    saveIndicator.classList.remove("is-saving", "is-error");
+    if (mode === "saving") saveIndicator.classList.add("is-saving");
+    if (mode === "error") saveIndicator.classList.add("is-error");
+    saveStatusText.textContent = text;
+  }
+
+  function buildSessionPayload() {
+    return {
+      goal: goalInput.value,
+      duration_seconds: state.durationSeconds,
+      remaining_seconds: state.remainingSeconds,
+      scratchpad: scratchpadInput.value,
+      is_demo: state.isDemo,
+      status: state.status,
+    };
+  }
+
+  async function persistSession({ useBeacon = false } = {}) {
+    const payload = buildSessionPayload();
+
+    if (useBeacon && navigator.sendBeacon) {
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      navigator.sendBeacon("/api/session/save", blob);
+      return;
+    }
+
+    setSaveStatus("saving", "Saving...");
+    try {
+      const response = await fetch("/api/session/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: useBeacon,
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      setSaveStatus("saved", "Saved to data.json");
+    } catch (_err) {
+      setSaveStatus("error", "Save failed");
+    }
+  }
+
+  function scheduleSave() {
+    setSaveStatus("saving", "Unsaved...");
+    clearTimeout(saveDebounceId);
+    saveDebounceId = setTimeout(() => {
+      persistSession();
+    }, 350);
+  }
+
+  function renderPlayerHud() {
+    const player = state.player || defaultPlayer;
+    const companion = player.active_companion || defaultPlayer.active_companion;
+
+    const level = Number(player.level) || 1;
+    const xp = Number(player.xp) || 0;
+    const xpTarget = Math.max(1, Number(player.xp_to_next_level) || 100);
+    const xpPct = Math.max(0, Math.min(100, (xp / xpTarget) * 100));
+
+    playerLevelEl.textContent = String(level);
+    playerXpText.textContent = `${xp} / ${xpTarget}`;
+    playerXpFill.style.width = `${xpPct.toFixed(1)}%`;
+    playerXpBarWrap.setAttribute("aria-valuenow", String(Math.round(xpPct)));
+    playerCoinsEl.textContent = String(player.coins ?? 0);
+
+    const aura = Math.max(0, Math.min(100, Number(player.aura ?? 100)));
+    let mood = "high";
+    let moodLabel = "Cozy & Radiant";
+    if (aura < 40) {
+      mood = "low";
+      moodLabel = "Nervous & Sleepy";
+    } else if (aura < 70) {
+      mood = "medium";
+      moodLabel = "A Little Shaken";
+    }
+
+    companionCard.dataset.auraMood = mood;
+    companionEmoji.textContent = companion.emoji || "🐌";
+    companionName.textContent = companion.name || "Shelly the Snail";
+    companionRarity.textContent = companion.rarity || "Starter";
+    companionPerk.textContent = `Perk: ${companion.perk_text || ""}`;
+    auraMoodPill.textContent = moodLabel;
+    auraValueEl.textContent = `${aura}%`;
+    auraFill.style.width = `${aura}%`;
+    auraBarWrap.setAttribute("aria-valuenow", String(aura));
+
+    const graceSecs =
+      companion.grace_seconds || catalog.base_grace_seconds || 3;
+    auraHintEl.textContent =
+      `Tab-switch grace period: ${graceSecs}s · Higher Focus Aura multiplies your XP & Coin rewards.`;
+
+    renderShopAndThrowZone();
+    renderCreatureDex();
+  }
+
+  function showShopFeedback(message, isError = false) {
+    shopFeedback.textContent = message;
+    shopFeedback.classList.toggle("is-error", isError);
+    shopFeedback.classList.remove("hidden");
+  }
+
+  function switchView(viewName) {
+    tabStudyBtn.classList.toggle("active", viewName === "study");
+    tabShopBtn.classList.toggle("active", viewName === "shop");
+    tabDexBtn.classList.toggle("active", viewName === "dex");
+    viewStudy.classList.toggle("hidden", viewName !== "study");
+    viewShop.classList.toggle("hidden", viewName !== "shop");
+    viewDex.classList.toggle("hidden", viewName !== "dex");
+  }
+
+  async function handleBuyBait(baitId) {
+    try {
+      const response = await fetch("/api/buy-bait", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bait_id: baitId, quantity: 1 }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        showShopFeedback(data.error || "Could not buy bait.", true);
+        return;
+      }
+      if (data.state && data.state.player) {
+        state.player = data.state.player;
+      }
+      state.selectedBaitId = baitId;
+      showShopFeedback(`Bought 1 ${data.bait.emoji} ${data.bait.name} for ${data.coins_spent} Coins!`);
+      renderPlayerHud();
+    } catch (_err) {
+      showShopFeedback("Network error while buying bait.", true);
+    }
+  }
+
+  async function handleSetActiveCompanion(companionId) {
+    try {
+      const response = await fetch("/api/equip-companion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companion_id: companionId }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        showShopFeedback(data.error || "Could not equip companion.", true);
+        return;
+      }
+      if (data.state && data.state.player) {
+        state.player = data.state.player;
+      }
+      renderPlayerHud();
+      if (state.lastCaughtId === companionId) {
+        equipCaughtBtn.textContent = "Active Companion ✓";
+        equipCaughtBtn.disabled = true;
+      }
+    } catch (_err) {
+      showShopFeedback("Network error while equipping companion.", true);
+    }
+  }
+
+  async function handleBuyUpgrade(upgradeId) {
+    try {
+      const response = await fetch("/api/buy-upgrade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ upgrade_id: upgradeId }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        showShopFeedback(data.error || "Could not purchase upgrade.", true);
+        return;
+      }
+      if (data.state && data.state.player) {
+        state.player = data.state.player;
+      }
+      showShopFeedback(
+        `Upgraded ${data.upgrade.emoji} ${data.upgrade.name} to Lv. ${data.new_level}!`
+      );
+      renderPlayerHud();
+    } catch (_err) {
+      showShopFeedback("Network error while buying upgrade.", true);
+    }
+  }
+
+  async function handleResetProgress() {
+    try {
+      const response = await fetch("/api/reset-progress", { method: "POST" });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      const fresh = data.state || {};
+      stopTicker();
+      state.goal = "";
+      state.durationSeconds = 1500;
+      state.remainingSeconds = 1500;
+      state.scratchpad = "";
+      state.isDemo = false;
+      state.status = "idle";
+      state.awaySinceMs = null;
+      state.selectedBaitId = "berry";
+      state.lastCaughtId = null;
+      state.player = fresh.player || defaultPlayer;
+
+      goalInput.value = "";
+      scratchpadInput.value = "";
+      statSessions.textContent = "0";
+      statMinutes.textContent = "0";
+      completionBanner.classList.add("hidden");
+      catchRevealCard.classList.add("hidden");
+      shopFeedback.classList.add("hidden");
+      refocusModal.classList.add("hidden");
+      resetConfirmBar.classList.add("hidden");
+      resetProgressTrigger.classList.remove("hidden");
+      switchView("study");
+      render();
+      setSaveStatus("saved", "Progress reset");
+    } catch (_err) {
+      setSaveStatus("error", "Reset failed");
+    }
+  }
+
+  async function handleThrowBait() {
+    if (state.status === "running" || state.isThrowing) return;
+    const baits = catalog.baits || [];
+    const selectedBait = baits.find((b) => b.id === state.selectedBaitId) || baits[0];
+    if (!selectedBait) return;
+
+    const inventory = state.player.inventory || {};
+    if ((inventory[selectedBait.id] || 0) < 1) {
+      showShopFeedback(`You are out of ${selectedBait.name}! Buy one in the Bait Shop.`, true);
+      return;
+    }
+
+    state.isThrowing = true;
+    catchRevealCard.classList.add("hidden");
+    flyingBaitEl.textContent = selectedBait.emoji || "🫐";
+    meadowCaption.textContent = `Tossing ${selectedBait.name} into the study grove...`;
+    meadowScene.classList.remove("is-throwing");
+    void meadowScene.offsetWidth;
+    meadowScene.classList.add("is-throwing");
+    renderShopAndThrowZone();
+
+    try {
+      const animDelay = new Promise((resolve) => setTimeout(resolve, 920));
+      const apiRequest = fetch("/api/throw-bait", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bait_id: selectedBait.id }),
+      }).then(async (res) => ({ ok: res.ok, data: await res.json() }));
+
+      const [, result] = await Promise.all([animDelay, apiRequest]);
+
+      if (!result.ok) {
+        meadowCaption.textContent = result.data.error || "Could not throw bait right now.";
+        showShopFeedback(result.data.error || "Throw failed.", true);
+        return;
+      }
+
+      const payload = result.data;
+      if (payload.state && payload.state.player) {
+        state.player = payload.state.player;
+      }
+
+      const caught = payload.caught_companion;
+      state.lastCaughtId = caught.id;
+      meadowCaption.textContent = `A wild ${caught.name} hopped out of the bushes!`;
+
+      catchRevealCard.dataset.rarity = payload.rarity || "Common";
+      catchStatusPill.textContent = payload.is_duplicate ? "ALREADY OWNED" : "NEW DISCOVERY!";
+      catchRarityPill.textContent = payload.rarity || caught.rarity;
+      catchEmoji.textContent = caught.emoji;
+      catchName.textContent = caught.name;
+      catchPerk.textContent = `Perk: ${caught.perk_text}`;
+
+      if (payload.is_duplicate && payload.duplicate_bonus) {
+        const dup = payload.duplicate_bonus;
+        const lvText = dup.leveled_up ? ` · Level Up to Lv. ${dup.level_after}!` : "";
+        catchBonus.textContent = `Duplicate Bonus: +${dup.xp} XP & +${dup.coins} Focus Coins${lvText}`;
+        catchBonus.classList.remove("hidden");
+      } else {
+        catchBonus.classList.add("hidden");
+      }
+
+      const isAlreadyEquipped =
+        state.player.active_companion && state.player.active_companion.id === caught.id;
+      equipCaughtBtn.textContent = isAlreadyEquipped
+        ? "Active Companion ✓"
+        : "Set as Active Companion";
+      equipCaughtBtn.disabled = isAlreadyEquipped;
+      catchRevealCard.classList.remove("hidden");
+    } catch (_err) {
+      meadowCaption.textContent = "Something rustled away—please try again.";
+    } finally {
+      state.isThrowing = false;
+      meadowScene.classList.remove("is-throwing");
+      renderPlayerHud();
+    }
+  }
+
+  function renderShopAndThrowZone() {
+    if (!baitShopList || !baitSelectorRow || !upgradesList) return;
+
+    const player = state.player || defaultPlayer;
+    const inventory = player.inventory || {};
+    const upgrades = player.upgrades || {};
+    const unlocked = new Set(player.unlocked_companions || ["snail"]);
+    const level = Number(player.level) || 1;
+    const coins = Number(player.coins) || 0;
+    const baits = catalog.baits || [];
+    const companions = catalog.companions || [];
+    const upgradeDefs = catalog.upgrades || [];
+
+    const totalBait = baits.reduce((sum, b) => sum + Number(inventory[b.id] || 0), 0);
+    totalBaitBadge.textContent = String(totalBait);
+    shopCoinsBadge.textContent = `${coins} Coins`;
+    collectionCountBadge.textContent = `${unlocked.size} / ${companions.length} Unlocked`;
+
+    // Render Bait Shop
+    baitShopList.replaceChildren();
+    baits.forEach((bait) => {
+      const owned = Number(inventory[bait.id] || 0);
+      const isLevelLocked = level < bait.unlock_level;
+      const canAfford = coins >= bait.cost;
+
+      const card = document.createElement("div");
+      card.className = `bait-item${isLevelLocked ? " is-locked" : ""}`;
+
+      const top = document.createElement("div");
+      top.className = "bait-item-top";
+
+      const ident = document.createElement("div");
+      ident.className = "bait-identity";
+      const emoji = document.createElement("span");
+      emoji.className = "bait-emoji";
+      emoji.textContent = bait.emoji;
+      const textWrap = document.createElement("div");
+      const nameEl = document.createElement("h3");
+      nameEl.className = "bait-name";
+      nameEl.textContent = bait.name;
+      const descEl = document.createElement("p");
+      descEl.className = "bait-desc";
+      descEl.textContent = bait.description;
+      textWrap.append(nameEl, descEl);
+      ident.append(emoji, textWrap);
+
+      const ownedPill = document.createElement("span");
+      ownedPill.className = "bait-owned-pill";
+      ownedPill.textContent = `Owned: ${owned}`;
+      top.append(ident, ownedPill);
+
+      const oddsRow = document.createElement("div");
+      oddsRow.className = "bait-odds-row";
+      [
+        ["Common", "is-common"],
+        ["Rare", "is-rare"],
+        ["Legendary", "is-legendary"],
+      ].forEach(([tier, cls]) => {
+        const chip = document.createElement("span");
+        chip.className = `odds-chip ${cls}`;
+        chip.textContent = `${bait.rarity_weights[tier]}% ${tier}`;
+        oddsRow.appendChild(chip);
+      });
+
+      const footer = document.createElement("div");
+      footer.className = "bait-item-footer";
+      const unlockTag = document.createElement("span");
+      unlockTag.className = "unlock-tag";
+      unlockTag.textContent = isLevelLocked
+        ? `Unlocks at Level ${bait.unlock_level}`
+        : `Unlocked (Lv. ${bait.unlock_level}+)`;
+
+      const buyBtn = document.createElement("button");
+      buyBtn.type = "button";
+      buyBtn.className = "btn btn-primary btn-sm";
+      if (isLevelLocked) {
+        buyBtn.disabled = true;
+        buyBtn.textContent = `Locked (Lv. ${bait.unlock_level})`;
+      } else if (!canAfford) {
+        buyBtn.disabled = true;
+        buyBtn.textContent = `Need ${bait.cost} Coins`;
+      } else {
+        buyBtn.textContent = `Buy · ${bait.cost} 🪙`;
+        buyBtn.addEventListener("click", () => handleBuyBait(bait.id));
+      }
+
+      footer.append(unlockTag, buyBtn);
+      card.append(top, oddsRow, footer);
+      baitShopList.appendChild(card);
+    });
+
+    // Render Bait Selector & Anti-Distraction Throw controls
+    baitSelectorRow.replaceChildren();
+    baits.forEach((bait) => {
+      const owned = Number(inventory[bait.id] || 0);
+      const selBtn = document.createElement("button");
+      selBtn.type = "button";
+      selBtn.className = `bait-select-btn${state.selectedBaitId === bait.id ? " active" : ""}`;
+      selBtn.textContent = `${bait.emoji} ${bait.name} (${owned})`;
+      selBtn.addEventListener("click", () => {
+        state.selectedBaitId = bait.id;
+        renderShopAndThrowZone();
+      });
+      baitSelectorRow.appendChild(selBtn);
+    });
+
+    const activeBait = baits.find((b) => b.id === state.selectedBaitId) || baits[0];
+    const activeBaitOwned = activeBait ? Number(inventory[activeBait.id] || 0) : 0;
+    const isRunning = state.status === "running";
+
+    throwLockBanner.classList.toggle("hidden", !isRunning);
+    if (isRunning) {
+      throwBaitBtn.disabled = true;
+      throwBaitBtn.textContent = "Locked During Active Focus Session";
+    } else if (state.isThrowing) {
+      throwBaitBtn.disabled = true;
+      throwBaitBtn.textContent = "Tossing...";
+    } else if (!activeBait || activeBaitOwned < 1) {
+      throwBaitBtn.disabled = true;
+      throwBaitBtn.textContent = activeBait
+        ? `No ${activeBait.name} Left — Buy in Shop`
+        : "No Bait Selected";
+    } else {
+      throwBaitBtn.disabled = false;
+      throwBaitBtn.textContent = `Throw ${activeBait.name}`;
+    }
+
+    // Render Sanctuary Upgrades
+    upgradesList.replaceChildren();
+    upgradeDefs.forEach((upg) => {
+      const currLv = Number(upgrades[upg.id] || 0);
+      const maxLv = Number(upg.max_level) || 3;
+      const isMax = currLv >= maxLv;
+      const nextCost = isMax ? 0 : Number(upg.costs[currLv]);
+      const canAfford = coins >= nextCost;
+
+      const row = document.createElement("div");
+      row.className = "upgrade-item";
+
+      const left = document.createElement("div");
+      left.className = "upgrade-left";
+      const emoji = document.createElement("span");
+      emoji.className = "upgrade-emoji";
+      emoji.textContent = upg.emoji;
+
+      const info = document.createElement("div");
+      const titleRow = document.createElement("div");
+      titleRow.className = "upgrade-title-row";
+      const nm = document.createElement("h3");
+      nm.className = "upgrade-name";
+      nm.textContent = upg.name;
+      const lvPill = document.createElement("span");
+      lvPill.className = "upgrade-level-pill";
+      lvPill.textContent = `Lv. ${currLv}/${maxLv}`;
+      titleRow.append(nm, lvPill);
+
+      const perk = document.createElement("p");
+      perk.className = "upgrade-perk";
+      perk.textContent = upg.perk_text;
+      info.append(titleRow, perk);
+      left.append(emoji, info);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `btn btn-sm ${isMax ? "btn-secondary" : "btn-primary"}`;
+      if (isMax) {
+        btn.disabled = true;
+        btn.textContent = "Maxed";
+      } else if (!canAfford) {
+        btn.disabled = true;
+        btn.textContent = `${nextCost} 🪙`;
+      } else {
+        btn.textContent = `Upgrade · ${nextCost} 🪙`;
+        btn.addEventListener("click", () => handleBuyUpgrade(upg.id));
+      }
+
+      row.append(left, btn);
+      upgradesList.appendChild(row);
+    });
+  }
+
+  function renderCreatureDex() {
+    if (!creatureDexGrid) return;
+    const player = state.player || defaultPlayer;
+    const unlocked = new Set(player.unlocked_companions || ["snail"]);
+    const activeId = (player.active_companion && player.active_companion.id) || "snail";
+    const companions = catalog.companions || [];
+
+    dexTabCount.textContent = `${unlocked.size}/${companions.length}`;
+    dexCountBadge.textContent = `${unlocked.size} / ${companions.length} Unlocked`;
+
+    creatureDexGrid.replaceChildren();
+    companions.forEach((comp) => {
+      const isUnlocked = unlocked.has(comp.id);
+      const isEquipped = activeId === comp.id;
+
+      const item = document.createElement("div");
+      item.className = `dex-item${isUnlocked ? " is-unlocked" : " is-locked"}${isEquipped ? " is-active" : ""}`;
+      item.dataset.tier = comp.tier || comp.rarity;
+
+      const top = document.createElement("div");
+      top.className = "dex-item-top";
+      const avatar = document.createElement("div");
+      avatar.className = "dex-avatar";
+      avatar.textContent = isUnlocked ? comp.emoji : "❓";
+
+      const rarBadge = document.createElement("span");
+      rarBadge.className = "dex-rarity-badge";
+      rarBadge.textContent = comp.rarity;
+      top.append(avatar, rarBadge);
+
+      const nm = document.createElement("h3");
+      nm.className = "dex-name";
+      nm.textContent = isUnlocked ? comp.name : "???";
+
+      item.append(top, nm);
+
+      if (isUnlocked) {
+        const perk = document.createElement("p");
+        perk.className = "dex-perk";
+        perk.textContent = comp.perk_text;
+        const equipBtn = document.createElement("button");
+        equipBtn.type = "button";
+        equipBtn.className = `btn btn-sm ${isEquipped ? "btn-secondary" : "btn-primary"}`;
+        equipBtn.disabled = isEquipped;
+        equipBtn.textContent = isEquipped ? "Active Companion ✓" : "Equip / Set Active";
+        equipBtn.addEventListener("click", () => handleSetActiveCompanion(comp.id));
+        item.append(perk, equipBtn);
+      } else {
+        const hint = document.createElement("p");
+        hint.className = "dex-hint";
+        hint.textContent = comp.catch_hint || "Try Golden Apples or Mystic Truffles.";
+        item.append(hint);
+      }
+
+      creatureDexGrid.appendChild(item);
+    });
+  }
+
+  function updateProgressRing() {
+    const ratio =
+      state.durationSeconds > 0 ? state.remainingSeconds / state.durationSeconds : 0;
+    const offset = RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ratio)));
+    progressCircle.style.strokeDashoffset = `${offset}`;
+    progressCircle.classList.toggle("is-complete", state.status === "completed");
+  }
+
+  function updatePresetButtons() {
+    const locked = state.status === "running";
+    presetButtons.forEach((btn) => {
+      const btnSeconds = Number(btn.dataset.seconds);
+      const btnDemo = btn.dataset.demo === "true";
+      const isActive =
+        btnSeconds === state.durationSeconds && btnDemo === Boolean(state.isDemo);
+      btn.classList.toggle("active", isActive);
+      btn.disabled = locked;
+    });
+    durationLockHint.textContent = locked
+      ? "Reset timer to change duration"
+      : "Pick a preset or test with Demo Mode";
+  }
+
+  function updateLastLinePreview() {
+    const lastLine = getLastScratchpadLine();
+    lastLineText.textContent = lastLine || "Nothing written yet";
+  }
+
+  function render() {
+    timerDisplay.textContent = formatTime(state.remainingSeconds);
+    document.title =
+      state.status === "running"
+        ? `${formatTime(state.remainingSeconds)} — Focus Buddy`
+        : "Focus Buddy — Cozy Study Workspace";
+
+    statusBadge.classList.remove("is-running", "is-paused");
+    if (state.status === "running") {
+      statusBadge.textContent = "Focusing";
+      statusBadge.classList.add("is-running");
+      startPauseBtn.textContent = "Pause";
+      timerSubtext.textContent = "Tab-refocus guard is active";
+    } else if (state.status === "paused") {
+      statusBadge.textContent = "Paused";
+      statusBadge.classList.add("is-paused");
+      startPauseBtn.textContent = "Resume Focus";
+      timerSubtext.textContent = "Paused — click Resume when ready";
+    } else if (state.status === "completed") {
+      statusBadge.textContent = "Complete";
+      statusBadge.classList.add("is-running");
+      startPauseBtn.textContent = "Start Focus";
+      timerSubtext.textContent = "Session logged!";
+    } else {
+      statusBadge.textContent = "Ready";
+      startPauseBtn.textContent = "Start Focus";
+      timerSubtext.textContent = "Tab-refocus guard arms when running";
+    }
+
+    updateProgressRing();
+    updatePresetButtons();
+    updateLastLinePreview();
+    renderPlayerHud();
+  }
+
+  function stopTicker() {
+    if (tickIntervalId !== null) {
+      clearInterval(tickIntervalId);
+      tickIntervalId = null;
+    }
+  }
+
+  async function completeSession() {
+    stopTicker();
+    state.remainingSeconds = 0;
+    state.status = "completed";
+    state.awaySinceMs = null;
+    refocusModal.classList.add("hidden");
+    render();
+
+    const goalLabel = goalInput.value.trim() || "Focused Study Session";
+    setSaveStatus("saving", "Calculating rewards...");
+
+    try {
+      const response = await fetch("/api/complete-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          goal: goalLabel,
+          duration_seconds: state.durationSeconds,
+          scratchpad: scratchpadInput.value,
+          is_demo: state.isDemo,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      const nextState = data.state || {};
+      const stats = nextState.stats || {};
+      if (nextState.player) {
+        state.player = nextState.player;
+      }
+
+      statSessions.textContent = stats.sessions_completed ?? statSessions.textContent;
+      statMinutes.textContent = stats.minutes_studied ?? statMinutes.textContent;
+      renderPlayerHud();
+
+      const rewards = data.rewards || {};
+      const record = data.completed_record || {};
+      const minsText =
+        record.minutes_studied !== undefined ? `${record.minutes_studied} min` : "";
+
+      if (rewards.leveled_up) {
+        levelupBadge.textContent = `Level Up! Lv. ${rewards.level_after}`;
+        levelupBadge.classList.remove("hidden");
+      } else {
+        levelupBadge.classList.add("hidden");
+      }
+
+      completionHeading.textContent = `Completed "${goalLabel}"!`;
+      completionMeta.textContent =
+        `Logged ${minsText} at ${rewards.aura_at_completion ?? 100}% Focus Aura ` +
+        `(${stats.sessions_completed} total sessions).`;
+
+      const perkText = data.perk_applied || rewards.perk_applied;
+      if (perkText) {
+        completionPerkNote.textContent = perkText;
+        completionPerkNote.classList.remove("hidden");
+      } else {
+        completionPerkNote.classList.add("hidden");
+      }
+
+      const totalBonusXp =
+        (rewards.companion_bonus_xp || 0) + (rewards.upgrade_bonus_xp || 0);
+      const xpBonusPart = totalBonusXp > 0 ? ` (+${totalBonusXp} bonus)` : "";
+      rewardXpChip.textContent = `+${rewards.xp_earned ?? 0} XP${xpBonusPart}`;
+
+      const totalBonusCoins =
+        (rewards.companion_bonus_coins || 0) + (rewards.upgrade_bonus_coins || 0);
+      const bonusPart = totalBonusCoins > 0 ? ` (+${totalBonusCoins} bonus)` : "";
+      rewardCoinsChip.textContent = `+${rewards.coins_earned ?? 0} Focus Coins${bonusPart}`;
+      rewardAuraChip.textContent =
+        rewards.aura_restored > 0
+          ? `+${rewards.aura_restored} Focus Aura`
+          : `Aura at ${rewards.aura_after ?? 100}%`;
+
+      completionBanner.classList.remove("hidden");
+      setSaveStatus("saved", "Rewards saved");
+    } catch (_err) {
+      setSaveStatus("error", "Log failed");
+    }
+  }
+
+  function startTimer() {
+    if (state.status === "completed" || state.remainingSeconds <= 0) {
+      state.remainingSeconds = state.durationSeconds;
+    }
+    completionBanner.classList.add("hidden");
+    state.status = "running";
+    state.awaySinceMs = null;
+    secondsSinceLastSync = 0;
+    render();
+    persistSession();
+
+    stopTicker();
+    tickIntervalId = setInterval(() => {
+      if (state.status !== "running") return;
+      state.remainingSeconds = Math.max(0, state.remainingSeconds - 1);
+      secondsSinceLastSync += 1;
+      render();
+
+      if (state.remainingSeconds <= 0) {
+        completeSession();
+      } else if (secondsSinceLastSync >= 5) {
+        secondsSinceLastSync = 0;
+        persistSession();
+      }
+    }, 1000);
+  }
+
+  function pauseTimer({ fromTabSwitch = false } = {}) {
+    if (state.status !== "running") return;
+    stopTicker();
+    state.status = "paused";
+    if (fromTabSwitch) {
+      state.awaySinceMs = Date.now();
+    }
+    render();
+    persistSession({ useBeacon: fromTabSwitch });
+  }
+
+  function resetTimer() {
+    stopTicker();
+    state.status = "idle";
+    state.remainingSeconds = state.durationSeconds;
+    state.awaySinceMs = null;
+    completionBanner.classList.add("hidden");
+    refocusModal.classList.add("hidden");
+    render();
+    persistSession();
+  }
+
+  async function showRefocusOverlay(awaySeconds) {
+    const goalText = goalInput.value.trim() || "Focused Study Session";
+    const lastLine = getLastScratchpadLine();
+    const companion = state.player.active_companion || defaultPlayer.active_companion;
+
+    awayDurationText.textContent = formatAwayDuration(awaySeconds);
+    refocusGoalText.textContent = goalText;
+    refocusNoteText.textContent =
+      lastLine || "No scratchpad note yet — jump right back in!";
+    refocusCompanionEmoji.textContent = companion.emoji || "🐌";
+    refocusCompanionMessage.textContent =
+      `${companion.name || "Shelly the Snail"} kept your spot warm! Ready to slide back into "${goalText}"?`;
+    refocusPerkNote.classList.add("hidden");
+    refocusAuraPill.className = "aura-impact-pill";
+    refocusAuraPill.textContent = "Updating Focus Aura...";
+
+    refocusModal.classList.remove("hidden");
+    resumeFocusBtn.focus();
+
+    try {
+      const response = await fetch("/api/tab-return", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          away_seconds: Number(awaySeconds.toFixed(2)),
+          goal: goalText,
+          scratchpad: scratchpadInput.value,
+          last_note: lastLine,
+          remaining_seconds: state.remainingSeconds,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      if (data.state && data.state.player) {
+        state.player = data.state.player;
+        renderPlayerHud();
+      }
+
+      if (data.grace_saved) {
+        refocusAuraPill.className = "aura-impact-pill is-saved";
+        refocusAuraPill.textContent = "Grace period saved your Aura!";
+      } else if (data.aura_lost > 0) {
+        refocusAuraPill.className = "aura-impact-pill is-lost";
+        refocusAuraPill.textContent = `-${data.aura_lost} Focus Aura (${data.aura}% left)`;
+      } else {
+        refocusAuraPill.className = "aura-impact-pill is-lost";
+        refocusAuraPill.textContent = `Aura at ${data.aura}% minimum`;
+      }
+
+      if (data.companion_message) {
+        refocusCompanionMessage.textContent = data.companion_message;
+      }
+      if (data.perk_applied) {
+        refocusPerkNote.textContent = data.perk_applied;
+        refocusPerkNote.classList.remove("hidden");
+      }
+      setSaveStatus("saved", "Aura synced");
+    } catch (_err) {
+      refocusAuraPill.textContent = "Could not sync Aura";
+    }
+  }
+
+  // Event listeners
+  startPauseBtn.addEventListener("click", () => {
+    if (state.status === "running") {
+      pauseTimer();
+    } else {
+      startTimer();
+    }
+  });
+
+  resetBtn.addEventListener("click", resetTimer);
+
+  newSessionBtn.addEventListener("click", () => {
+    resetTimer();
+    goalInput.focus();
+  });
+
+  gotoThrowZoneBtn.addEventListener("click", () => switchView("shop"));
+  tabStudyBtn.addEventListener("click", () => switchView("study"));
+  tabShopBtn.addEventListener("click", () => switchView("shop"));
+  tabDexBtn.addEventListener("click", () => switchView("dex"));
+  throwBaitBtn.addEventListener("click", handleThrowBait);
+  equipCaughtBtn.addEventListener("click", () => {
+    if (state.lastCaughtId) {
+      handleSetActiveCompanion(state.lastCaughtId);
+    }
+  });
+
+  resetProgressTrigger.addEventListener("click", () => {
+    resetProgressTrigger.classList.add("hidden");
+    resetConfirmBar.classList.remove("hidden");
+  });
+
+  cancelResetBtn.addEventListener("click", () => {
+    resetConfirmBar.classList.add("hidden");
+    resetProgressTrigger.classList.remove("hidden");
+  });
+
+  confirmResetBtn.addEventListener("click", handleResetProgress);
+
+  presetButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (state.status === "running") return;
+      const seconds = Number(btn.dataset.seconds);
+      if (!seconds || seconds < 1) return;
+
+      state.durationSeconds = seconds;
+      state.remainingSeconds = seconds;
+      state.isDemo = btn.dataset.demo === "true";
+      state.status = "idle";
+      completionBanner.classList.add("hidden");
+      render();
+      persistSession();
+    });
+  });
+
+  goalInput.addEventListener("input", () => {
+    state.goal = goalInput.value;
+    scheduleSave();
+  });
+
+  scratchpadInput.addEventListener("input", () => {
+    state.scratchpad = scratchpadInput.value;
+    updateLastLinePreview();
+    scheduleSave();
+  });
+
+  // Core Hackathon Hook: Tab-Switch Detection & Refocus Overlay
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (state.status === "running") {
+        pauseTimer({ fromTabSwitch: true });
+      }
+    } else if (state.awaySinceMs !== null) {
+      const elapsedSeconds = (Date.now() - state.awaySinceMs) / 1000;
+      state.awaySinceMs = null;
+      showRefocusOverlay(elapsedSeconds);
+    }
+  });
+
+  resumeFocusBtn.addEventListener("click", () => {
+    refocusModal.classList.add("hidden");
+    startTimer();
+  });
+
+  window.addEventListener("beforeunload", () => {
+    clearTimeout(saveDebounceId);
+    persistSession({ useBeacon: true });
+  });
+
+  // Initial render
+  render();
+})();

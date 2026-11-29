@@ -1,0 +1,47 @@
+{
+  "schema_version": 4,
+  "stats": {
+    "minutes_studied": 0,
+    "sessions_completed": 0
+  },
+  "player": {
+    "level": 1,
+    "xp": 0,
+    "xp_to_next_level": 100,
+    "coins": 0,
+    "aura": 100,
+    "active_companion": {
+      "id": "snail",
+      "name": "Shelly the Snail",
+      "rarity": "Starter",
+      "tier": "Common",
+      "emoji": "🐌",
+      "perk_text": "+5% Focus Coins on completed sessions",
+      "catch_hint": "Starter companion — already in your sanctuary!",
+      "grace_seconds": 3
+    },
+    "unlocked_companions": [
+      "snail"
+    ],
+    "inventory": {
+      "berry": 1,
+      "apple": 0,
+      "truffle": 0
+    },
+    "upgrades": {
+      "desk_lamp": 0,
+      "focus_journal": 0,
+      "aura_bell": 0
+    }
+  },
+  "active_session": {
+    "goal": "",
+    "duration_seconds": 1500,
+    "remaining_seconds": 1500,
+    "scratchpad": "",
+    "is_demo": false,
+    "status": "idle",
+    "updated_at": null
+  },
+  "completed_sessions": []
+}
