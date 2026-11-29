@@ -27,15 +27,17 @@
 
       // 3 Sanctuary bushes (normalized x/y)
       this.bushes = [
-        { rx: 0.34, ry: 0.66, scale: 0.92, shake: 0 },
-        { rx: 0.56, ry: 0.63, scale: 1.05, shake: 0 },
-        { rx: 0.78, ry: 0.68, scale: 0.96, shake: 0 },
+        { name: "Left Meadow", rx: 0.34, ry: 0.66, scale: 0.92, shake: 0 },
+        { name: "Center Glow-Tree", rx: 0.56, ry: 0.63, scale: 1.05, shake: 0 },
+        { name: "Right Crystal Pond", rx: 0.78, ry: 0.68, scale: 0.96, shake: 0 },
       ];
 
       this.launchOrigin = { rx: 0.14, ry: 0.79 };
       this.isDragging = false;
+      this.dragStartPos = null;
       this.dragPos = null;
       this.hoveredBushIdx = 1;
+      this.hoveringBushIdx = null;
 
       this.stars = Array.from({ length: 24 }, () => ({
         x: Math.random(),
@@ -103,6 +105,21 @@
       return bestIdx;
     }
 
+    _hitTestBush(x, y) {
+      let bestIdx = null;
+      let bestDist = 48;
+      this.bushes.forEach((b, idx) => {
+        const bx = b.rx * this.width;
+        const by = b.ry * this.height;
+        const dist = Math.hypot(x - bx, y - by);
+        if (dist <= bestDist) {
+          bestDist = dist;
+          bestIdx = idx;
+        }
+      });
+      return bestIdx;
+    }
+
     _bindEvents() {
       window.addEventListener("resize", () => this._resize());
 
@@ -110,29 +127,60 @@
         if (this.sequence || !this.canThrow()) return;
         const pos = this._getPointerCoords(evt);
         this.isDragging = true;
+        this.dragStartPos = pos;
         this.dragPos = pos;
-        this.hoveredBushIdx = this._nearestBushIndex(pos.x, pos.y);
+        const hitIdx = this._hitTestBush(pos.x, pos.y);
+        this.hoveredBushIdx = hitIdx !== null ? hitIdx : this._nearestBushIndex(pos.x, pos.y);
       };
 
       const moveAim = (evt) => {
-        if (!this.isDragging) return;
-        if (evt.cancelable) evt.preventDefault();
-        const pos = this._getPointerCoords(evt);
-        this.dragPos = pos;
-        this.hoveredBushIdx = this._nearestBushIndex(pos.x, pos.y);
+        if (this.isDragging) {
+          if (evt.cancelable) evt.preventDefault();
+          const pos = this._getPointerCoords(evt);
+          this.dragPos = pos;
+          this.hoveredBushIdx = this._nearestBushIndex(pos.x, pos.y);
+          return;
+        }
+        if (evt.target === this.canvas && !this.sequence && this.canThrow()) {
+          const pos = this._getPointerCoords(evt);
+          const hit = this._hitTestBush(pos.x, pos.y);
+          this.hoveringBushIdx = hit;
+          this.canvas.style.cursor = hit !== null ? "pointer" : "grab";
+        }
       };
 
-      const releaseAim = () => {
+      const clearHover = () => {
+        this.hoveringBushIdx = null;
+        this.canvas.style.cursor = "grab";
+      };
+
+      const releaseAim = (evt) => {
         if (!this.isDragging) return;
         this.isDragging = false;
-        const targetIdx = this.hoveredBushIdx;
+        const endPos = this.dragPos || this.dragStartPos;
+        const movedDist =
+          this.dragStartPos && endPos
+            ? Math.hypot(endPos.x - this.dragStartPos.x, endPos.y - this.dragStartPos.y)
+            : 999;
+        let targetIdx = this.hoveredBushIdx;
+        if (movedDist < 8 && this.dragStartPos) {
+          const clickedBush = this._hitTestBush(this.dragStartPos.x, this.dragStartPos.y);
+          if (clickedBush === null) {
+            this.dragPos = null;
+            this.dragStartPos = null;
+            return;
+          }
+          targetIdx = clickedBush;
+        }
         this.dragPos = null;
+        this.dragStartPos = null;
         if (!this.sequence && this.canThrow()) {
           this.onAimThrow(targetIdx);
         }
       };
 
       this.canvas.addEventListener("mousedown", startAim);
+      this.canvas.addEventListener("mouseleave", clearHover);
       window.addEventListener("mousemove", moveAim);
       window.addEventListener("mouseup", releaseAim);
 
@@ -308,6 +356,29 @@
       ctx.fillStyle = ground;
       ctx.fillRect(0, h * 0.67, w, h * 0.33);
 
+      // Center Glow-Tree subtle golden aura
+      const glowX = w * 0.56;
+      const glowY = h * 0.58;
+      const treeGlow = ctx.createRadialGradient(glowX, glowY, 4, glowX, glowY, 46);
+      treeGlow.addColorStop(0, "rgba(251, 191, 36, 0.22)");
+      treeGlow.addColorStop(1, "rgba(251, 191, 36, 0)");
+      ctx.fillStyle = treeGlow;
+      ctx.beginPath();
+      ctx.arc(glowX, glowY, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Right Crystal Pond shimmer
+      const pondX = w * 0.85;
+      const pondY = h * 0.84;
+      const pondGrad = ctx.createRadialGradient(pondX, pondY, 4, pondX, pondY, 44);
+      pondGrad.addColorStop(0, "rgba(56, 189, 248, 0.42)");
+      pondGrad.addColorStop(0.7, "rgba(99, 102, 241, 0.25)");
+      pondGrad.addColorStop(1, "rgba(15, 23, 42, 0)");
+      ctx.fillStyle = pondGrad;
+      ctx.beginPath();
+      ctx.ellipse(pondX, pondY, 42, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       // Swaying grass blades
       ctx.strokeStyle = "#10b981";
       ctx.lineWidth = 2;
@@ -364,13 +435,32 @@
       ctx.fillRect(-10, -8, 4, 4);
       ctx.fillRect(10, -4, 4, 4);
 
-      if (this.isDragging && this.hoveredBushIdx === idx) {
+      const isHighlighted =
+        !this.sequence &&
+        this.canThrow() &&
+        ((this.isDragging && this.hoveredBushIdx === idx) ||
+          (!this.isDragging && this.hoveringBushIdx === idx));
+
+      if (isHighlighted) {
         ctx.strokeStyle = "#fbbf24";
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.arc(0, -4, 34, 0, Math.PI * 2);
         ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.font = "bold 10px 'Inter', sans-serif";
+        ctx.textAlign = "center";
+        const label = bush.name || `Bush ${idx + 1}`;
+        const labelW = ctx.measureText(label).width + 14;
+        ctx.fillStyle = "rgba(11, 17, 32, 0.88)";
+        ctx.fillRect(-labelW / 2, -52, labelW, 18);
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.65)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-labelW / 2, -52, labelW, 18);
+        ctx.fillStyle = "#fde68a";
+        ctx.fillText(label, 0, -39);
       }
       ctx.restore();
     }
@@ -413,18 +503,24 @@
         this._drawBaitToken(ctx, sx, sy - 8, this.getBaitId(), Math.sin(this.time * 0.06) * 0.1, 0.95);
       }
 
-      if (this.isDragging && this.hoveredBushIdx !== null) {
-        const target = this.bushes[this.hoveredBushIdx];
+      const previewBushIdx = this.isDragging
+        ? this.hoveredBushIdx
+        : !this.sequence && this.canThrow()
+          ? this.hoveringBushIdx
+          : null;
+
+      if (previewBushIdx !== null && this.bushes[previewBushIdx]) {
+        const target = this.bushes[previewBushIdx];
         const tx = target.rx * this.width;
         const ty = target.ry * this.height - 8;
 
         ctx.save();
-        for (let i = 1; i <= 10; i += 1) {
-          const t = i / 11;
+        for (let i = 1; i <= 11; i += 1) {
+          const t = i / 12;
           const pt = this._parabolicPoint(t, sx, sy - 8, tx, ty);
-          ctx.fillStyle = `rgba(251, 191, 36, ${(0.9 - t * 0.45).toFixed(2)})`;
+          ctx.fillStyle = `rgba(251, 191, 36, ${(0.92 - t * 0.45).toFixed(2)})`;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, i === 11 ? 4 : 2.8, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();

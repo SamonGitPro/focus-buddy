@@ -185,6 +185,12 @@
       playTone({ freq: 987.77, type: "square", duration: 0.06, volume: 0.04, delay: 0 });
       playTone({ freq: 1318.51, type: "square", duration: 0.14, volume: 0.04, delay: 0.055 });
     },
+
+    playCompanionChime() {
+      playTone({ freq: 659.25, type: "sine", duration: 0.1, volume: 0.075, delay: 0 });
+      playTone({ freq: 880.0, type: "triangle", duration: 0.12, volume: 0.07, delay: 0.065 });
+      playTone({ freq: 1174.66, type: "sine", duration: 0.18, volume: 0.06, delay: 0.13 });
+    },
   };
 
   window.SoundFX = SoundFX;

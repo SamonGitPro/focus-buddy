@@ -29,16 +29,22 @@
   const lastLineText = document.getElementById("last-line-text");
 
   // Player & Companion HUD references
+  const celebrationBurstLayer = document.getElementById("celebration-burst-layer");
   const floatingRewardsLayer = document.getElementById("floating-rewards-layer");
   const playerLevelEl = document.getElementById("player-level");
   const playerXpText = document.getElementById("player-xp-text");
   const playerXpBarWrap = document.getElementById("player-xp-bar-wrap");
   const playerXpFill = document.getElementById("player-xp-fill");
   const playerCoinsEl = document.getElementById("player-coins");
+  const streakPill = document.getElementById("streak-pill");
+  const streakValueEl = document.getElementById("streak-value");
 
   const companionCard = document.getElementById("companion-card");
   const companionAvatarWrap = document.getElementById("companion-avatar-wrap");
   const companionSpriteSlot = document.getElementById("companion-sprite-slot");
+  const companionSpeechBubble = document.getElementById("companion-speech-bubble");
+  const companionSpeechHeart = document.getElementById("companion-speech-heart");
+  const companionSpeechText = document.getElementById("companion-speech-text");
   const companionName = document.getElementById("companion-name");
   const companionRarity = document.getElementById("companion-rarity");
   const companionPerk = document.getElementById("companion-perk");
@@ -260,6 +266,129 @@
     }, 350);
   }
 
+  const COMPANION_LORE_TIPS = {
+    snail: [
+      "Slow and steady wins the exam. One clean note at a time!",
+      "Shelly's shell carries 100 tiny sticky notes of wisdom.",
+      "Protect your Focus Aura—steady steps beat frantic cramming!",
+    ],
+    frog: [
+      "Ribbit! Take a deep breath and leap into your next sub-task.",
+      "Pip learned calculus by hopping between lilypad flashcards.",
+      "One focused sprint now means guilt-free break time later!",
+    ],
+    hamster: [
+      "Nibbles keeps spare Focus Coins tucked in his cheeks for luck!",
+      "Small consistent bursts build unstoppable study momentum.",
+      "Need a quick sip of water? Nibbles guards your grace period!",
+    ],
+    fox: [
+      "Rusty says: teach a concept out loud to master it twice as fast!",
+      "Sharp mind, cozy paws—you've got this chapter handled.",
+      "Break big problems into tiny fox-sized tracks in your scratchpad.",
+    ],
+    owl: [
+      "Professor Hoot reminds you: true mastery comes from calm recall.",
+      "Stay anchored in this tab—your future self will thank you!",
+      "Hoot! Even a 15-minute deep dive beats an hour of tab-hopping.",
+    ],
+    red_panda: [
+      "Mochi thrives on 25-minute deep-work blocks. Keep the rhythm!",
+      "Cozy desk, warm tea, locked-in focus—that's the Mochi way.",
+      "Write down your very next micro-step before you pause!",
+    ],
+    dragon: [
+      "Ember's golden flame burns brightest when you stay locked in!",
+      "Turn tough problem sets into ash—one focused minute at a time.",
+      "Legendary scholars aren't born; they stack uninterrupted streaks!",
+    ],
+    phoenix: [
+      "Sol's feathers glow with eternal Focus Aura. Rise above distractions!",
+      "Even if your focus flickers, you can always reignite right here.",
+      "Keep your streak blazing—every completed session feeds your sanctuary!",
+    ],
+  };
+
+  let focusStreak = Number(localStorage.getItem("focus_buddy_streak") || 0);
+  if (!Number.isFinite(focusStreak) || focusStreak < 0) focusStreak = 0;
+
+  let speechHideTimerId = null;
+  let petAnimTimerId = null;
+
+  function updateStreak(nextStreak) {
+    focusStreak = Math.max(0, nextStreak);
+    localStorage.setItem("focus_buddy_streak", String(focusStreak));
+    if (streakValueEl) {
+      streakValueEl.textContent = `${focusStreak}x`;
+    }
+    if (streakPill) {
+      streakPill.dataset.active = focusStreak > 0 ? "true" : "false";
+    }
+  }
+
+  function spawnCelebrationBurst(anchorEl, kind = "levelup") {
+    if (!celebrationBurstLayer) return;
+    const shellRect = celebrationBurstLayer.getBoundingClientRect();
+    const anchorRect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+    const originX = anchorRect
+      ? anchorRect.left - shellRect.left + anchorRect.width / 2
+      : shellRect.width / 2;
+    const originY = anchorRect
+      ? anchorRect.top - shellRect.top + anchorRect.height / 2
+      : 140;
+
+    const palette =
+      kind === "unlock"
+        ? ["#fbbf24", "#34d399", "#a855f7", "#fde047", "#60a5fa"]
+        : ["#fbbf24", "#f59e0b", "#10b981", "#fde68a", "#ffffff"];
+
+    for (let i = 0; i < 26; i += 1) {
+      const p = document.createElement("span");
+      p.className = "celebration-particle";
+      const angle = (Math.PI * 2 * i) / 26 + (Math.random() - 0.5) * 0.25;
+      const dist = 54 + Math.random() * 88;
+      p.style.left = `${originX}px`;
+      p.style.top = `${originY}px`;
+      p.style.setProperty("--tx", `${(Math.cos(angle) * dist).toFixed(1)}px`);
+      p.style.setProperty("--ty", `${(Math.sin(angle) * dist - 14).toFixed(1)}px`);
+      p.style.setProperty("--rot", `${Math.round(Math.random() * 360)}deg`);
+      p.style.setProperty("--color", palette[i % palette.length]);
+      celebrationBurstLayer.appendChild(p);
+      setTimeout(() => p.remove(), 950);
+    }
+  }
+
+  function interactWithCompanion() {
+    if (!companionAvatarWrap) return;
+    const companion = (state.player && state.player.active_companion) || defaultPlayer.active_companion;
+    const cid = companion.id || "snail";
+    const lines = COMPANION_LORE_TIPS[cid] || COMPANION_LORE_TIPS.snail;
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    const hearts = ["💛", "✨", "💚", "🌟"];
+
+    companionAvatarWrap.classList.remove("is-petted");
+    void companionAvatarWrap.offsetWidth;
+    companionAvatarWrap.classList.add("is-petted");
+    clearTimeout(petAnimTimerId);
+    petAnimTimerId = setTimeout(() => {
+      companionAvatarWrap.classList.remove("is-petted");
+    }, 680);
+
+    if (companionSpeechBubble && companionSpeechText && companionSpeechHeart) {
+      companionSpeechHeart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+      companionSpeechText.textContent = line;
+      companionSpeechBubble.classList.remove("hidden");
+      clearTimeout(speechHideTimerId);
+      speechHideTimerId = setTimeout(() => {
+        companionSpeechBubble.classList.add("hidden");
+      }, 4200);
+    }
+
+    if (window.SoundFX && typeof window.SoundFX.playCompanionChime === "function") {
+      window.SoundFX.playCompanionChime();
+    }
+  }
+
   function renderPlayerHud() {
     const player = state.player || defaultPlayer;
     const companion = player.active_companion || defaultPlayer.active_companion;
@@ -274,18 +403,28 @@
     playerXpFill.style.width = `${xpPct.toFixed(1)}%`;
     playerXpBarWrap.setAttribute("aria-valuenow", String(Math.round(xpPct)));
     playerCoinsEl.textContent = String(player.coins ?? 0);
+    if (streakValueEl) {
+      streakValueEl.textContent = `${focusStreak}x`;
+    }
+    if (streakPill) {
+      streakPill.dataset.active = focusStreak > 0 ? "true" : "false";
+    }
 
     const aura = Math.max(0, Math.min(100, Number(player.aura ?? 100)));
     let mood = "high";
     let moodLabel = "Cozy & Radiant";
+    let auraZone = "high";
     if (aura < 40) {
       mood = "low";
       moodLabel = "Nervous & Sleepy";
-    } else if (aura < 70) {
-      mood = "medium";
-      moodLabel = "A Little Shaken";
+      auraZone = "low";
+    } else if (aura < 80) {
+      mood = aura < 70 ? "medium" : "high";
+      moodLabel = aura < 70 ? "A Little Shaken" : "Warm & Steady";
+      auraZone = "mid";
     }
 
+    document.body.dataset.auraZone = auraZone;
     companionCard.dataset.auraMood = mood;
     if (window.FocusSprites) {
       window.FocusSprites.renderCreature(companionSpriteSlot, companion.id || "snail");
@@ -439,6 +578,7 @@
       state.selectedBaitId = "berry";
       state.lastCaughtId = null;
       state.player = fresh.player || defaultPlayer;
+      updateStreak(0);
 
       goalInput.value = "";
       scratchpadInput.value = "";
@@ -521,8 +661,12 @@
         catchBonus.classList.remove("hidden");
         spawnFloatingReward(`+${dup.xp} XP`, "xp");
         spawnFloatingReward(`+${dup.coins} Coins`, "coins");
+        if (dup.leveled_up) {
+          spawnCelebrationBurst(playerLevelEl, "levelup");
+        }
       } else {
         catchBonus.classList.add("hidden");
+        spawnCelebrationBurst(catchRevealCard, "unlock");
       }
 
       const isAlreadyEquipped =
@@ -900,6 +1044,7 @@
 
       statSessions.textContent = stats.sessions_completed ?? statSessions.textContent;
       statMinutes.textContent = stats.minutes_studied ?? statMinutes.textContent;
+      updateStreak(focusStreak + 1);
       renderPlayerHud();
 
       const rewards = data.rewards || {};
@@ -910,6 +1055,7 @@
       if (rewards.leveled_up) {
         levelupBadge.textContent = `Level Up! Lv. ${rewards.level_after}`;
         levelupBadge.classList.remove("hidden");
+        spawnCelebrationBurst(playerLevelEl, "levelup");
       } else {
         levelupBadge.classList.add("hidden");
       }
@@ -1058,6 +1204,7 @@
         refocusAuraPill.className = "aura-impact-pill is-saved";
         refocusAuraPill.textContent = "Grace period saved your Aura!";
       } else if (data.aura_lost > 0) {
+        updateStreak(0);
         refocusAuraPill.className = "aura-impact-pill is-lost";
         refocusAuraPill.textContent = `-${data.aura_lost} Focus Aura (${data.aura}% left)`;
       } else {
@@ -1194,6 +1341,16 @@
           canThrow: () => state.status !== "running" && !state.isThrowing,
         })
       : null;
+
+  if (companionAvatarWrap) {
+    companionAvatarWrap.addEventListener("click", interactWithCompanion);
+    companionAvatarWrap.addEventListener("keydown", (evt) => {
+      if (evt.key === "Enter" || evt.key === " ") {
+        evt.preventDefault();
+        interactWithCompanion();
+      }
+    });
+  }
 
   // Initial render
   syncSoundButton();

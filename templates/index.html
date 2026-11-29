@@ -2,6 +2,7 @@
 
 {% block content %}
 <div class="app-shell">
+  <div class="celebration-burst-layer" id="celebration-burst-layer" aria-hidden="true"></div>
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">FB</div>
@@ -40,6 +41,12 @@
           <span class="coin-icon" aria-hidden="true">🪙</span>
           <span class="coin-value" id="player-coins">{{ initial_state.player.coins }}</span>
           <span class="coin-label">Coins</span>
+        </div>
+
+        <div class="streak-pill" id="streak-pill" data-active="false" title="Consecutive uninterrupted focus sessions">
+          <span class="streak-flame" aria-hidden="true">🔥</span>
+          <span class="streak-value" id="streak-value">0x</span>
+          <span class="streak-label">Streak</span>
         </div>
       </div>
 
@@ -184,7 +191,15 @@
         aria-label="Study Companion"
       >
         <div class="companion-top">
-          <div class="companion-avatar-wrap" id="companion-avatar-wrap" data-state="idle">
+          <div
+            class="companion-avatar-wrap"
+            id="companion-avatar-wrap"
+            data-state="idle"
+            role="button"
+            tabindex="0"
+            aria-label="Click to interact with your study companion"
+            title="Click to cheer on your companion!"
+          >
             <div class="companion-sprite-slot" id="companion-sprite-slot" aria-hidden="true"></div>
             <div class="companion-particles" id="companion-particles" aria-hidden="true">
               <span class="particle-studying p1">✦</span>
@@ -207,6 +222,11 @@
               Perk: {{ initial_state.player.active_companion.perk_text }}
             </p>
           </div>
+        </div>
+
+        <div class="companion-speech-bubble hidden" id="companion-speech-bubble" role="status" aria-live="polite">
+          <span class="speech-heart" id="companion-speech-heart" aria-hidden="true">💛</span>
+          <span class="speech-text" id="companion-speech-text"></span>
         </div>
 
         <div class="aura-section">
@@ -322,7 +342,7 @@
               </p>
             </div>
             <p class="meadow-caption" id="meadow-caption">
-              Drag on the meadow to aim &amp; sling bait into a bush, or click Throw below!
+              Hover &amp; click any bush (Left Meadow, Center Glow-Tree, Right Crystal Pond) or drag to sling bait!
             </p>
           </div>
 
