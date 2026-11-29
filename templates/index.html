@@ -18,7 +18,7 @@
       <div class="brand-mark" aria-hidden="true">FB</div>
       <div>
         <h1 class="brand-title">Focus Buddy</h1>
-        <p class="brand-subtitle">Scenic Study Express</p>
+        <p class="brand-subtitle">Creature Expedition Express</p>
       </div>
     </div>
 
@@ -155,14 +155,14 @@
           <span class="speech-text" id="companion-speech-text"></span>
         </div>
 
-        <!-- Visual Journey Progress Track along bottom of train window -->
-        <div class="journey-track-bar" aria-label="Session Journey Progress">
-          <span class="station-tag">🚉 Station A</span>
+        <!-- Visual Expedition Track along bottom of train window -->
+        <div class="journey-track-bar" aria-label="Biome Expedition Progress">
+          <span class="station-tag" id="current-station-tag">🌿 Emerald Meadow</span>
           <div class="journey-rail">
             <div class="journey-progress-fill" id="journey-progress-fill" style="width: 0%;"></div>
             <div class="journey-train-icon" id="journey-train-icon" style="left: 0%;">🚂</div>
           </div>
-          <span class="station-tag">🏁 Station B <em id="journey-pct-label">0%</em></span>
+          <span class="station-tag">🏁 Next Catch <em id="journey-pct-label">0%</em></span>
         </div>
       </div>
 
@@ -304,14 +304,16 @@
             Finish your focus session first—your companions are waiting on break!
           </div>
 
+          <div class="biome-selector-row" id="biome-selector-row" role="group" aria-label="Select Biome Station Arena"></div>
+
           <div class="meadow-scene" id="meadow-scene">
-            <canvas class="meadow-canvas" id="meadow-canvas" aria-label="Interactive Sanctuary Meadow"></canvas>
+            <canvas class="meadow-canvas" id="meadow-canvas" aria-label="Interactive Biome Throw Arena"></canvas>
             <div class="meadow-lock-overlay hidden" id="meadow-lock-overlay">
-              <div class="meadow-lock-badge">🚂 Train in Motion</div>
+              <div class="meadow-lock-badge">🚂 Expedition in Motion</div>
               <p class="meadow-lock-text">Finish your study trip first to throw bait!</p>
             </div>
             <p class="meadow-caption" id="meadow-caption">
-              Click a glowing bush (Left Meadow, Center Glow-Tree, Right Crystal Pond) to launch bait!
+              Select an unlocked Biome Station &amp; click a target spot to launch bait!
             </p>
           </div>
 

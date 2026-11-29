@@ -74,6 +74,7 @@
   const journeyProgressFill = document.getElementById("journey-progress-fill");
   const journeyTrainIcon = document.getElementById("journey-train-icon");
   const journeyPctLabel = document.getElementById("journey-pct-label");
+  const currentStationTag = document.getElementById("current-station-tag");
   const trainSceneryCanvas = document.getElementById("train-scenery-canvas");
 
   // Level-up overlay references
@@ -102,6 +103,7 @@
   const meadowCanvas = document.getElementById("meadow-canvas");
   const meadowLockOverlay = document.getElementById("meadow-lock-overlay");
   const meadowCaption = document.getElementById("meadow-caption");
+  const biomeSelectorRow = document.getElementById("biome-selector-row");
   const baitSelectorRow = document.getElementById("bait-selector-row");
   const throwBaitBtn = document.getElementById("throw-bait-btn");
   const catchRevealCard = document.getElementById("catch-reveal-card");
@@ -171,6 +173,7 @@
     awaySinceMs: null,
     isStartled: false,
     selectedBaitId: "berry",
+    selectedBiomeId: null,
     isThrowing: false,
     lastCaughtId: null,
     player: {
@@ -429,6 +432,19 @@
     }
   }
 
+  function getActiveBiome() {
+    const stations = window.BIOME_STATIONS || [
+      { id: "emerald_meadow", name: "Emerald Meadow", level: 1, icon: "🌿", desc: "Forest & meadow creatures" },
+    ];
+    const lv = Math.max(1, Number(state.player && state.player.level) || 1);
+    const unlocked = stations.filter((s) => lv >= s.level);
+    if (state.selectedBiomeId) {
+      const picked = unlocked.find((s) => s.id === state.selectedBiomeId);
+      if (picked) return picked;
+    }
+    return unlocked[unlocked.length - 1] || stations[0];
+  }
+
   function renderPlayerHud() {
     const player = state.player || defaultPlayer;
     const companion = player.active_companion || defaultPlayer.active_companion;
@@ -493,6 +509,11 @@
       companion.grace_seconds || catalog.base_grace_seconds || 3;
     auraHintEl.textContent =
       `Tab-switch grace period: ${graceSecs}s · Higher Focus Aura multiplies your XP & Coin rewards.`;
+
+    const activeBiome = getActiveBiome();
+    if (currentStationTag && activeBiome) {
+      currentStationTag.textContent = `${activeBiome.icon} ${activeBiome.name}`;
+    }
 
     renderShopAndThrowZone();
     renderCreatureDex();
@@ -767,6 +788,37 @@
     totalBaitBadge.textContent = String(totalBait);
     shopCoinsBadge.textContent = `${coins} Coins`;
     collectionCountBadge.textContent = `${unlocked.size} / ${companions.length} Unlocked`;
+
+    // Render Biome Station Selector
+    if (biomeSelectorRow) {
+      const stations = window.BIOME_STATIONS || [];
+      const activeBiome = getActiveBiome();
+      biomeSelectorRow.replaceChildren();
+      stations.forEach((station) => {
+        const isUnlocked = level >= station.level;
+        const isActive = activeBiome && activeBiome.id === station.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `biome-select-btn${isActive ? " active" : ""}${!isUnlocked ? " is-locked" : ""}`;
+        btn.disabled = !isUnlocked;
+        btn.title = isUnlocked
+          ? `${station.name} — ${station.desc}`
+          : `Unlocks at Level ${station.level}`;
+        btn.textContent = isUnlocked
+          ? `${station.icon} ${station.name}`
+          : `🔒 Lv.${station.level} ${station.name.split(" ")[0]}`;
+        btn.addEventListener("click", () => {
+          if (!isUnlocked) return;
+          if (window.SoundFX) window.SoundFX.playClick();
+          state.selectedBiomeId = station.id;
+          if (meadowCaption) {
+            meadowCaption.textContent = `${station.icon} ${station.name}: ${station.desc}. Click a spot to launch bait!`;
+          }
+          renderPlayerHud();
+        });
+        biomeSelectorRow.appendChild(btn);
+      });
+    }
 
     // Render Bait Shop
     baitShopList.replaceChildren();
@@ -1047,6 +1099,16 @@
     lastLineText.textContent = lastLine || "Nothing written yet";
   }
 
+  function updateTimerTickUi() {
+    const formatted = formatTime(state.remainingSeconds);
+    timerDisplay.textContent = formatted;
+    document.title =
+      state.status === "running"
+        ? `${formatted} — Focus Buddy`
+        : "Focus Buddy — Creature Expedition Express";
+    updateProgressRing();
+  }
+
   function render() {
     timerDisplay.textContent = formatTime(state.remainingSeconds);
     document.title =
@@ -1207,7 +1269,7 @@
       if (state.remainingSeconds > 0 && secondsSinceLastSync % 5 === 0) {
         spawnFloatingReward("✨ Focus Tick!", "xp", timerDisplay);
       }
-      render();
+      updateTimerTickUi();
 
       if (state.remainingSeconds <= 0) {
         completeSession();
@@ -1463,6 +1525,8 @@
     trainSceneryCanvas && window.TrainScenery
       ? new window.TrainScenery(trainSceneryCanvas, {
           getMode: () => (state.isStartled ? "startled" : state.status),
+          getLevel: () => (state.player && state.player.level) || 1,
+          getBiomeId: () => getActiveBiome().id,
         })
       : null;
 
@@ -1472,6 +1536,7 @@
           onAimThrow: (bushIdx) => handleThrowBait(bushIdx),
           getBaitId: () => state.selectedBaitId,
           canThrow: () => state.status !== "running" && !state.isThrowing,
+          getBiomeId: () => getActiveBiome().id,
         })
       : null;
 

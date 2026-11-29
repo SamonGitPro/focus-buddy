@@ -38,17 +38,59 @@
     truffle: { main: "#ec4899", accent: "#fde047", leaf: "#fef3c7" },
   };
 
+  const BIOME_ARENAS = {
+    emerald_meadow: {
+      bushes: ["Left Meadow", "Center Glow-Tree", "Right Crystal Pond"],
+      sky: ["#064e3b", "#047857", "#10b981", "#34d399"],
+      ground: ["#10b981", "#059669", "#064e3b"],
+      bushColors: ["#047857", "#10b981", "#34d399"],
+      berryColor: "#facc15",
+      particleColor: "rgba(250, 204, 21, ",
+      leafColors: ["#22c55e", "#10b981", "#34d399", "#86efac", "#facc15"],
+    },
+    frostpeak_tundra: {
+      bushes: ["West Snowdrift", "Frostpine Altar", "Glacier Crystal"],
+      sky: ["#0c1445", "#1e3a5f", "#2563eb", "#60a5fa"],
+      ground: ["#e0f2fe", "#93c5fd", "#1e3a5f"],
+      bushColors: ["#1e40af", "#3b82f6", "#bae6fd"],
+      berryColor: "#38bdf8",
+      particleColor: "rgba(224, 242, 254, ",
+      leafColors: ["#e0f2fe", "#bae6fd", "#38bdf8", "#60a5fa", "#ffffff"],
+    },
+    magma_caldera: {
+      bushes: ["Obsidian Cairn", "Caldera Ember-Tree", "Lava Spring"],
+      sky: ["#1a0a00", "#7c1d0a", "#c2410c", "#ea580c"],
+      ground: ["#7c2d12", "#431407", "#1c0a05"],
+      bushColors: ["#451a03", "#9a3412", "#f97316"],
+      berryColor: "#fde047",
+      particleColor: "rgba(251, 146, 60, ",
+      leafColors: ["#f97316", "#ef4444", "#fde047", "#fb923c", "#ffffff"],
+    },
+    starlight_nebula: {
+      bushes: ["Astral Grove", "Starlight Spire", "Nebula Rift"],
+      sky: ["#020617", "#1e1b4b", "#312e81", "#6d28d9"],
+      ground: ["#312e81", "#1e1b4b", "#090d16"],
+      bushColors: ["#4c1d95", "#7c3aed", "#c4b5fd"],
+      berryColor: "#f472b6",
+      particleColor: "rgba(196, 181, 253, ",
+      leafColors: ["#a78bfa", "#c084fc", "#f472b6", "#38bdf8", "#fde047"],
+    },
+  };
+
   class MeadowStage {
-    constructor(canvas, { onAimThrow, getBaitId, canThrow }) {
+    constructor(canvas, { onAimThrow, getBaitId, canThrow, getBiomeId }) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.onAimThrow = onAimThrow;
       this.getBaitId = getBaitId;
       this.canThrow = canThrow;
+      this.getBiomeId = getBiomeId || (() => "emerald_meadow");
 
       this.width = 520;
       this.height = 280;
       this.time = 0;
+      this._rafId = null;
+      this._hidden = false;
 
       // 3 Sanctuary interactive targets in wide arena
       this.bushes = [
@@ -99,7 +141,16 @@
 
       this._bindEvents();
       this._resize();
+      document.addEventListener("visibilitychange", () => {
+        this._hidden = document.hidden;
+        if (!this._hidden && this._rafId === null) this._loop();
+      });
       this._loop();
+    }
+
+    _currentArena() {
+      const id = this.getBiomeId ? this.getBiomeId() : "emerald_meadow";
+      return { id, ...(BIOME_ARENAS[id] || BIOME_ARENAS.emerald_meadow) };
     }
 
     _resize() {
@@ -228,7 +279,7 @@
     }
 
     _spawnLeaves(bx, by) {
-      const colors = ["#22c55e", "#10b981", "#34d399", "#86efac", "#facc15"];
+      const colors = this._currentArena().leafColors;
       for (let i = 0; i < 14; i += 1) {
         this.particles.push({
           kind: "leaf",
@@ -369,51 +420,99 @@
     }
 
     _drawBackground(ctx, w, h) {
-      // 1. Lush twilight grove sky
+      const arena = this._currentArena();
+      const [s0, s1, s2, s3] = arena.sky;
+      const [g0, g1, g2] = arena.ground;
+
+      // 1. Biome Sky
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.75);
-      sky.addColorStop(0, "#064e3b");
-      sky.addColorStop(0.38, "#047857");
-      sky.addColorStop(0.72, "#10b981");
-      sky.addColorStop(1, "#34d399");
+      sky.addColorStop(0, s0);
+      sky.addColorStop(0.38, s1);
+      sky.addColorStop(0.72, s2);
+      sky.addColorStop(1, s3);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Dappled morning sun rays streaming from top-left
-      ctx.save();
-      const rayGrad = ctx.createLinearGradient(0, 0, w * 0.8, h);
-      rayGrad.addColorStop(0, "rgba(254, 240, 138, 0.25)");
-      rayGrad.addColorStop(0.5, "rgba(52, 211, 153, 0.12)");
-      rayGrad.addColorStop(1, "rgba(16, 185, 129, 0)");
-      ctx.fillStyle = rayGrad;
-      [
-        [0.05, 0.22],
-        [0.2, 0.45],
-        [0.38, 0.68],
-        [0.55, 0.88],
-      ].forEach(([x1, x2]) => {
+      // 2. Biome Atmospheric Accent (Sun rays / Aurora / Lava glow / Moon)
+      if (arena.id === "starlight_nebula") {
+        // Aurora waves & stars
+        for (let i = 0; i < 36; i += 1) {
+          const sx = (i * 137 + 19) % w;
+          const sy = (i * 73 + 11) % (h * 0.65);
+          const a = 0.35 + 0.55 * Math.sin(this.time * 0.04 + i);
+          ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1 + (i % 2) * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const aurora = ctx.createLinearGradient(0, h * 0.08, w, h * 0.45);
+        aurora.addColorStop(0, "rgba(56, 189, 248, 0.22)");
+        aurora.addColorStop(0.5, "rgba(192, 132, 252, 0.26)");
+        aurora.addColorStop(1, "rgba(244, 114, 182, 0.2)");
+        ctx.fillStyle = aurora;
         ctx.beginPath();
-        ctx.moveTo(w * x1, 0);
-        ctx.lineTo(w * (x1 + 0.12), 0);
-        ctx.lineTo(w * x2, h);
-        ctx.lineTo(w * (x2 - 0.14), h);
+        ctx.moveTo(0, h * 0.28);
+        ctx.quadraticCurveTo(w * 0.35, h * 0.08, w * 0.7, h * 0.26);
+        ctx.quadraticCurveTo(w * 0.88, h * 0.34, w, h * 0.16);
+        ctx.lineTo(w, h * 0.45);
+        ctx.lineTo(0, h * 0.45);
         ctx.closePath();
         ctx.fill();
-      });
-      ctx.restore();
+      } else if (arena.id === "magma_caldera") {
+        const glow = ctx.createRadialGradient(w * 0.55, h * 0.58, 12, w * 0.55, h * 0.58, 160);
+        glow.addColorStop(0, "rgba(251, 146, 60, 0.45)");
+        glow.addColorStop(1, "rgba(239, 68, 68, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.save();
+        const rayGrad = ctx.createLinearGradient(0, 0, w * 0.8, h);
+        rayGrad.addColorStop(0, arena.id === "frostpeak_tundra" ? "rgba(224, 242, 254, 0.25)" : "rgba(254, 240, 138, 0.25)");
+        rayGrad.addColorStop(0.5, arena.id === "frostpeak_tundra" ? "rgba(147, 197, 253, 0.12)" : "rgba(52, 211, 153, 0.12)");
+        rayGrad.addColorStop(1, "rgba(16, 185, 129, 0)");
+        ctx.fillStyle = rayGrad;
+        [
+          [0.05, 0.22],
+          [0.2, 0.45],
+          [0.38, 0.68],
+          [0.55, 0.88],
+        ].forEach(([x1, x2]) => {
+          ctx.beginPath();
+          ctx.moveTo(w * x1, 0);
+          ctx.lineTo(w * (x1 + 0.12), 0);
+          ctx.lineTo(w * x2, h);
+          ctx.lineTo(w * (x2 - 0.14), h);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.restore();
+      }
 
-      // 3. Distant green mountain ridge
-      ctx.fillStyle = "rgba(6, 78, 59, 0.75)";
+      // 3. Distant mountain ridge
+      ctx.fillStyle = arena.id === "frostpeak_tundra"
+        ? "rgba(30, 58, 138, 0.72)"
+        : arena.id === "magma_caldera"
+        ? "rgba(28, 15, 5, 0.85)"
+        : arena.id === "starlight_nebula"
+        ? "rgba(49, 46, 129, 0.75)"
+        : "rgba(6, 78, 59, 0.75)";
       ctx.beginPath();
       ctx.moveTo(0, h * 0.58);
-      ctx.quadraticCurveTo(w * 0.22, h * 0.42, w * 0.45, h * 0.52);
-      ctx.quadraticCurveTo(w * 0.72, h * 0.38, w, h * 0.55);
+      ctx.quadraticCurveTo(w * 0.22, h * 0.38, w * 0.45, h * 0.52);
+      ctx.quadraticCurveTo(w * 0.72, h * 0.34, w, h * 0.55);
       ctx.lineTo(w, h);
       ctx.lineTo(0, h);
       ctx.closePath();
       ctx.fill();
 
-      // 4. Background Pine Trees across the ridge
-      ctx.fillStyle = "#065f46";
+      // 4. Background Pines / Spires / Crystals across the ridge
+      ctx.fillStyle = arena.id === "frostpeak_tundra"
+        ? "#1e40af"
+        : arena.id === "magma_caldera"
+        ? "#271005"
+        : arena.id === "starlight_nebula"
+        ? "#5b21b6"
+        : "#065f46";
       [0.08, 0.18, 0.35, 0.68, 0.88, 0.94].forEach((rx) => {
         const px = rx * w;
         const py = h * 0.52;
@@ -431,10 +530,10 @@
         ctx.fill();
       });
 
-      // 5. Rolling lush emerald midground hill
+      // 5. Rolling midground hill
       const midHill = ctx.createLinearGradient(0, h * 0.52, 0, h * 0.8);
-      midHill.addColorStop(0, "#059669");
-      midHill.addColorStop(1, "#047857");
+      midHill.addColorStop(0, g0);
+      midHill.addColorStop(1, g1);
       ctx.fillStyle = midHill;
       ctx.beginPath();
       ctx.moveTo(0, h * 0.65);
@@ -445,132 +544,156 @@
       ctx.closePath();
       ctx.fill();
 
-      // 6. Foreground vibrant lime/emerald meadow
+      // 6. Foreground biome ground
       const fgGround = ctx.createLinearGradient(0, h * 0.64, 0, h);
-      fgGround.addColorStop(0, "#10b981");
-      fgGround.addColorStop(0.35, "#059669");
-      fgGround.addColorStop(1, "#064e3b");
+      fgGround.addColorStop(0, g0);
+      fgGround.addColorStop(0.35, g1);
+      fgGround.addColorStop(1, g2);
       ctx.fillStyle = fgGround;
       ctx.fillRect(0, h * 0.66, w, h * 0.34);
 
-      // 7. Center ancient Glow-Tree backdrop canopy
+      // 7. Center Landmark (Glow-Tree / Ice Spire / Obsidian Arch / Starlight Crystal)
       const treeX = w * 0.55;
       const treeY = h * 0.52;
-      // Majestic trunk
-      ctx.fillStyle = "#78350f";
-      ctx.fillRect(treeX - 10, treeY, 20, h * 0.22);
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(treeX - 6, treeY, 12, h * 0.22);
+      if (arena.id === "emerald_meadow") {
+        ctx.fillStyle = "#78350f";
+        ctx.fillRect(treeX - 10, treeY, 20, h * 0.22);
+        ctx.fillStyle = "#92400e";
+        ctx.fillRect(treeX - 6, treeY, 12, h * 0.22);
 
-      // Sprawling leafy canopy
-      const canopyGrad = ctx.createRadialGradient(
-        treeX,
-        treeY - 24,
-        8,
-        treeX,
-        treeY - 24,
-        78
-      );
-      canopyGrad.addColorStop(0, "#34d399");
-      canopyGrad.addColorStop(0.65, "#10b981");
-      canopyGrad.addColorStop(1, "#047857");
-      ctx.fillStyle = canopyGrad;
-      ctx.beginPath();
-      ctx.arc(treeX, treeY - 28, 44, 0, Math.PI * 2);
-      ctx.arc(treeX - 34, treeY - 18, 30, 0, Math.PI * 2);
-      ctx.arc(treeX + 34, treeY - 18, 30, 0, Math.PI * 2);
-      ctx.arc(treeX, treeY - 54, 34, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hanging glowing fruit orbs on center tree
-      [
-        [-24, -18],
-        [18, -26],
-        [-8, -44],
-        [28, -8],
-      ].forEach(([dx, dy]) => {
-        ctx.fillStyle = "rgba(250, 204, 21, 0.4)";
+        const canopyGrad = ctx.createRadialGradient(treeX, treeY - 24, 8, treeX, treeY - 24, 78);
+        canopyGrad.addColorStop(0, "#34d399");
+        canopyGrad.addColorStop(0.65, "#10b981");
+        canopyGrad.addColorStop(1, "#047857");
+        ctx.fillStyle = canopyGrad;
         ctx.beginPath();
-        ctx.arc(treeX + dx, treeY + dy, 8, 0, Math.PI * 2);
+        ctx.arc(treeX, treeY - 28, 44, 0, Math.PI * 2);
+        ctx.arc(treeX - 34, treeY - 18, 30, 0, Math.PI * 2);
+        ctx.arc(treeX + 34, treeY - 18, 30, 0, Math.PI * 2);
+        ctx.arc(treeX, treeY - 54, 34, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#fde047";
-        ctx.beginPath();
-        ctx.arc(treeX + dx, treeY + dy, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
 
-      // 8. Right Crystal Pond
+        [[-24, -18], [18, -26], [-8, -44], [28, -8]].forEach(([dx, dy]) => {
+          ctx.fillStyle = "rgba(250, 204, 21, 0.4)";
+          ctx.beginPath(); ctx.arc(treeX + dx, treeY + dy, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath(); ctx.arc(treeX + dx, treeY + dy, 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (arena.id === "frostpeak_tundra") {
+        // Frosted Pine & Ice Crystal Spire
+        ctx.fillStyle = "#bae6fd";
+        ctx.beginPath();
+        ctx.moveTo(treeX, treeY - 62);
+        ctx.lineTo(treeX - 24, treeY + 28);
+        ctx.lineTo(treeX + 24, treeY + 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#e0f2fe";
+        ctx.beginPath();
+        ctx.moveTo(treeX, treeY - 62);
+        ctx.lineTo(treeX - 10, treeY + 28);
+        ctx.lineTo(treeX + 4, treeY + 28);
+        ctx.closePath();
+        ctx.fill();
+      } else if (arena.id === "magma_caldera") {
+        // Glowing Ember Rock Formation
+        ctx.fillStyle = "#290e05";
+        ctx.beginPath();
+        ctx.moveTo(treeX - 36, treeY + 34);
+        ctx.lineTo(treeX - 18, treeY - 46);
+        ctx.lineTo(treeX + 6, treeY - 56);
+        ctx.lineTo(treeX + 34, treeY + 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#f97316";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(treeX, treeY - 48);
+        ctx.lineTo(treeX - 6, treeY - 10);
+        ctx.lineTo(treeX + 8, treeY + 24);
+        ctx.stroke();
+      } else {
+        // Starlight Spire Crystal
+        ctx.fillStyle = "rgba(167, 139, 250, 0.78)";
+        ctx.beginPath();
+        ctx.moveTo(treeX, treeY - 64);
+        ctx.lineTo(treeX - 22, treeY - 6);
+        ctx.lineTo(treeX, treeY + 34);
+        ctx.lineTo(treeX + 22, treeY - 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#f5d0fe";
+        ctx.beginPath();
+        ctx.moveTo(treeX, treeY - 64);
+        ctx.lineTo(treeX - 8, treeY - 6);
+        ctx.lineTo(treeX, treeY + 34);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 8. Right Landmark Pond / Pool
       const pondX = w * 0.84;
       const pondY = h * 0.85;
-      const pondGrad = ctx.createRadialGradient(
-        pondX,
-        pondY,
-        4,
-        pondX,
-        pondY,
-        54
-      );
-      pondGrad.addColorStop(0, "#38bdf8");
-      pondGrad.addColorStop(0.5, "#0284c7");
-      pondGrad.addColorStop(0.85, "#0369a1");
-      pondGrad.addColorStop(1, "rgba(6, 78, 59, 0)");
+      const pondGrad = ctx.createRadialGradient(pondX, pondY, 4, pondX, pondY, 54);
+      if (arena.id === "magma_caldera") {
+        pondGrad.addColorStop(0, "#fde047");
+        pondGrad.addColorStop(0.5, "#f97316");
+        pondGrad.addColorStop(0.85, "#b91c1c");
+        pondGrad.addColorStop(1, "rgba(28, 10, 5, 0)");
+      } else if (arena.id === "starlight_nebula") {
+        pondGrad.addColorStop(0, "#f472b6");
+        pondGrad.addColorStop(0.5, "#8b5cf6");
+        pondGrad.addColorStop(0.85, "#312e81");
+        pondGrad.addColorStop(1, "rgba(15, 23, 42, 0)");
+      } else {
+        pondGrad.addColorStop(0, "#38bdf8");
+        pondGrad.addColorStop(0.5, "#0284c7");
+        pondGrad.addColorStop(0.85, "#0369a1");
+        pondGrad.addColorStop(1, "rgba(6, 78, 59, 0)");
+      }
       ctx.fillStyle = pondGrad;
       ctx.beginPath();
       ctx.ellipse(pondX, pondY, 52, 16, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Water lily pad
-      ctx.fillStyle = "#22c55e";
-      ctx.beginPath();
-      ctx.ellipse(pondX - 14, pondY - 3, 10, 4, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ec4899";
-      ctx.beginPath();
-      ctx.arc(pondX - 14, pondY - 5, 3.5, 0, Math.PI * 2);
-      ctx.fill();
+      if (arena.id === "emerald_meadow") {
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.ellipse(pondX - 14, pondY - 3, 10, 4, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ec4899";
+        ctx.beginPath();
+        ctx.arc(pondX - 14, pondY - 5, 3.5, 0, Math.PI * 2);
+        ctx.fill();
 
-      // 9. Wildflowers in the foreground
-      this.wildflowers.forEach((wf) => {
-        const fx = wf.rx * w;
-        const fy = wf.ry * h;
-        if (wf.type === "poppy") {
-          ctx.fillStyle = "#f43f5e";
-          ctx.beginPath();
-          ctx.arc(fx, fy, wf.size, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#0f172a";
-          ctx.beginPath();
-          ctx.arc(fx, fy, wf.size * 0.35, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (wf.type === "daisy") {
-          ctx.fillStyle = "#ffffff";
-          for (let p = 0; p < 5; p += 1) {
-            const pa = (Math.PI * 2 * p) / 5;
-            ctx.beginPath();
-            ctx.arc(
-              fx + Math.cos(pa) * (wf.size * 0.7),
-              fy + Math.sin(pa) * (wf.size * 0.7),
-              wf.size * 0.45,
-              0,
-              Math.PI * 2
-            );
-            ctx.fill();
+        // Wildflowers in the foreground
+        this.wildflowers.forEach((wf) => {
+          const fx = wf.rx * w;
+          const fy = wf.ry * h;
+          if (wf.type === "poppy") {
+            ctx.fillStyle = "#f43f5e";
+            ctx.beginPath(); ctx.arc(fx, fy, wf.size, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath(); ctx.arc(fx, fy, wf.size * 0.35, 0, Math.PI * 2); ctx.fill();
+          } else if (wf.type === "daisy") {
+            ctx.fillStyle = "#ffffff";
+            for (let p = 0; p < 5; p += 1) {
+              const pa = (Math.PI * 2 * p) / 5;
+              ctx.beginPath();
+              ctx.arc(fx + Math.cos(pa) * (wf.size * 0.7), fy + Math.sin(pa) * (wf.size * 0.7), wf.size * 0.45, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath(); ctx.arc(fx, fy, wf.size * 0.4, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = "#fde047";
+            ctx.beginPath(); ctx.arc(fx, fy, wf.size * 0.85, 0, Math.PI * 2); ctx.fill();
           }
-          ctx.fillStyle = "#facc15";
-          ctx.beginPath();
-          ctx.arc(fx, fy, wf.size * 0.4, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Buttercup
-          ctx.fillStyle = "#fde047";
-          ctx.beginPath();
-          ctx.arc(fx, fy, wf.size * 0.85, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      });
+        });
+      }
 
-      // 10. Swaying lush grass blades
-      ctx.strokeStyle = "#34d399";
+      // 10. Swaying grass / crystal blades
+      ctx.strokeStyle = arena.bushColors[2];
       ctx.lineWidth = 2.2;
       this.grassBlades.forEach((g) => {
         const gx = g.rx * w;
@@ -578,17 +701,14 @@
         const sway = Math.sin(this.time * 0.05 + g.phase) * 4;
         ctx.beginPath();
         ctx.moveTo(gx, gy);
-        ctx.quadraticCurveTo(
-          gx + sway * 0.5,
-          gy - g.h * 0.6,
-          gx + sway,
-          gy - g.h
-        );
+        ctx.quadraticCurveTo(gx + sway * 0.5, gy - g.h * 0.6, gx + sway, gy - g.h);
         ctx.stroke();
       });
     }
 
     _drawBush(ctx, bush, idx) {
+      const arena = this._currentArena();
+      const [bc0, bc1, bc2] = arena.bushColors;
       const bx = bush.rx * this.width;
       const by = bush.ry * this.height;
       let shakeX = 0;
@@ -608,35 +728,32 @@
       ctx.translate(bx + shakeX, by);
       ctx.scale(bush.scale, bush.scale * scaleY);
 
-      // Deep ground shadow
-      ctx.fillStyle = "rgba(6, 78, 59, 0.45)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
       ctx.beginPath();
       ctx.ellipse(0, 14, 38, 9, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bush puffs in 2 layers
-      ctx.fillStyle = "#047857";
+      ctx.fillStyle = bc0;
       ctx.beginPath();
       ctx.arc(-22, 2, 20, 0, Math.PI * 2);
       ctx.arc(22, 2, 20, 0, Math.PI * 2);
       ctx.arc(0, -12, 25, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#10b981";
+      ctx.fillStyle = bc1;
       ctx.beginPath();
       ctx.arc(-16, -2, 16, 0, Math.PI * 2);
       ctx.arc(16, -2, 16, 0, Math.PI * 2);
       ctx.arc(0, -16, 20, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#34d399";
+      ctx.fillStyle = bc2;
       ctx.beginPath();
       ctx.arc(-8, -18, 10, 0, Math.PI * 2);
       ctx.arc(8, -14, 11, 0, Math.PI * 2);
       ctx.fill();
 
-      // Highlight berries
-      ctx.fillStyle = "#facc15";
+      ctx.fillStyle = arena.berryColor;
       ctx.fillRect(-12, -10, 4.5, 4.5);
       ctx.fillRect(12, -6, 4.5, 4.5);
       ctx.fillRect(-2, -22, 4.5, 4.5);
@@ -648,7 +765,6 @@
           (!this.isDragging && this.hoveringBushIdx === idx));
 
       if (isHighlighted) {
-        // Glowing animated ring around bush
         ctx.strokeStyle = "#facc15";
         ctx.lineWidth = 2.5;
         ctx.setLineDash([5, 5]);
@@ -659,7 +775,7 @@
         ctx.setLineDash([]);
         ctx.font = "bold 11px 'Chakra Petch', sans-serif";
         ctx.textAlign = "center";
-        const label = bush.name || `Bush ${idx + 1}`;
+        const label = arena.bushes[idx] || bush.name || `Spot ${idx + 1}`;
         const labelW = ctx.measureText(label).width + 16;
         ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
         ctx.fillRect(-labelW / 2, -62, labelW, 20);
@@ -850,33 +966,37 @@
     }
 
     _updateAndDrawParticles(ctx) {
-      // 1. Fireflies
+      const arena = this._currentArena();
+      // 1. Ambient Biome Particles (Fireflies / Snow / Embers / Stardust)
       this.fireflies.forEach((f) => {
         f.x = (f.x + f.vx + 1) % 1;
-        f.y += f.vy;
-        if (f.y < 0.18 || f.y > 0.82) f.vy *= -1;
+        f.y += arena.id === "magma_caldera" ? -Math.abs(f.vy || 0.0004) : f.vy;
+        if (f.y < 0.14) f.y = 0.82;
+        if (f.y > 0.84) f.y = 0.18;
         const alpha =
           0.3 + 0.7 * (0.5 + 0.5 * Math.sin(this.time * 0.07 + f.phase));
-        ctx.fillStyle = `rgba(250, 204, 21, ${alpha.toFixed(2)})`;
+        ctx.fillStyle = `${arena.particleColor}${alpha.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(f.x * this.width, f.y * this.height, 2.5, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // 2. Butterflies fluttering across grove
-      this.butterflies.forEach((b) => {
-        b.x = (b.x + b.vx) % 1;
-        const by = b.y * this.height + Math.sin(this.time * 0.08 + b.phase) * 8;
-        const flap = Math.sin(this.time * 0.25 + b.phase);
-        ctx.save();
-        ctx.translate(b.x * this.width, by);
-        ctx.fillStyle = b.color;
-        ctx.beginPath();
-        ctx.ellipse(-3, 0, 4, 3 * Math.abs(flap), -0.3, 0, Math.PI * 2);
-        ctx.ellipse(3, 0, 4, 3 * Math.abs(flap), 0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
+      // 2. Butterflies (only in Emerald Meadow)
+      if (arena.id === "emerald_meadow") {
+        this.butterflies.forEach((b) => {
+          b.x = (b.x + b.vx) % 1;
+          const by = b.y * this.height + Math.sin(this.time * 0.08 + b.phase) * 8;
+          const flap = Math.sin(this.time * 0.25 + b.phase);
+          ctx.save();
+          ctx.translate(b.x * this.width, by);
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.ellipse(-3, 0, 4, 3 * Math.abs(flap), -0.3, 0, Math.PI * 2);
+          ctx.ellipse(3, 0, 4, 3 * Math.abs(flap), 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
 
       // 3. Dynamic particles
       this.particles = this.particles.filter((p) => p.life > 0);
@@ -918,6 +1038,10 @@
     }
 
     _loop() {
+      if (this._hidden) {
+        this._rafId = null;
+        return;
+      }
       this.time += 1;
       const ctx = this.ctx;
       if (this.width > 0 && this.height > 0) {
@@ -927,7 +1051,7 @@
         this._drawSequenceEffects(ctx);
         this._updateAndDrawParticles(ctx);
       }
-      requestAnimationFrame(() => this._loop());
+      this._rafId = requestAnimationFrame(() => this._loop());
     }
   }
 

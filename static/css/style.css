@@ -39,9 +39,7 @@ body {
   padding: 0;
   min-height: 100%;
   background: var(--grad-backdrop) !important;
-  background-size: 220% 220% !important;
   background-attachment: fixed !important;
-  animation: atmosphereShift 16s ease infinite !important;
   color: var(--text-primary);
   font-family: var(--font-game) !important;
   line-height: 1.4;
@@ -196,7 +194,7 @@ p, span, label, input, textarea,
   font-family: var(--font-game) !important;
 }
 
-/* Top HUD Bar */
+/* Top HUD Bar — no backdrop-filter on animated root containers (perf) */
 .topbar-cockpit {
   display: flex;
   flex-wrap: wrap;
@@ -205,10 +203,10 @@ p, span, label, input, textarea,
   gap: 12px;
   padding: 10px 18px;
   border-radius: var(--radius-lg);
-  background: var(--grad-card) !important;
-  backdrop-filter: blur(14px) !important;
+  background: rgba(15, 23, 42, 0.92) !important;
   border: 1.5px solid var(--border-glass) !important;
-  box-shadow: var(--shadow-cockpit) !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
+  will-change: transform;
 }
 
 .brand {
@@ -325,6 +323,8 @@ p, span, label, input, textarea,
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
   transform: translateX(-100%);
   animation: barShimmer 2.4s infinite;
+  /* Shimmer runs on compositor thread only (opacity/transform) */
+  will-change: transform;
 }
 
 .coin-pill,
@@ -432,7 +432,7 @@ p, span, label, input, textarea,
   min-height: 0;
 }
 
-/* LEFT PANEL: Scenic Train Cabin */
+/* LEFT PANEL: Scenic Train Cabin — no backdrop-filter on large panels (perf) */
 .train-cabin-panel {
   display: flex;
   flex-direction: column;
@@ -440,10 +440,10 @@ p, span, label, input, textarea,
   min-height: 0;
   border-radius: var(--radius-lg);
   padding: 12px;
-  background: var(--grad-card) !important;
-  backdrop-filter: blur(14px) !important;
+  background: rgba(15, 23, 42, 0.90) !important;
   border: 1.5px solid var(--border-glass) !important;
-  box-shadow: var(--shadow-cockpit) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.45) !important;
+  will-change: transform;
 }
 
 .train-window-stage {
@@ -523,7 +523,7 @@ p, span, label, input, textarea,
   background: #f43f5e;
 }
 
-/* Cabin Companion Corner */
+/* Cabin Companion Corner — fixed larger, clearly visible creature stage */
 .cabin-companion-corner {
   position: absolute;
   left: 14px;
@@ -538,7 +538,7 @@ p, span, label, input, textarea,
   width: 44px;
   height: 52px;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.6));
+  /* Use transform for GPU-accelerated glow — no expensive filter on looping elements */
 }
 
 .lamp-svg {
@@ -546,34 +546,37 @@ p, span, label, input, textarea,
   height: 100%;
 }
 
+/* Companion avatar — large, crisp, centered, always visible */
 .companion-avatar-wrap {
   position: relative;
-  width: 74px;
-  height: 74px;
+  width: 96px;
+  height: 96px;
   flex-shrink: 0;
-  border-radius: 18px;
+  border-radius: 20px;
   display: grid;
   place-items: center;
-  background: rgba(15, 23, 42, 0.8);
-  border: 2px solid #facc15;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: rgba(15, 23, 42, 0.88);
+  border: 2.5px solid #facc15;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
   cursor: pointer;
   user-select: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  /* Only animate transform & opacity — both GPU-accelerated */
+  transition: transform 0.2s ease;
+  will-change: transform;
 }
 
 .companion-avatar-wrap:hover {
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 0 28px rgba(250, 204, 21, 0.65);
+  transform: translateY(-3px) scale(1.06);
 }
 
 .companion-avatar-wrap.is-petted .companion-sprite-slot {
   animation: companionPetBounce 0.65s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
+/* Bigger sprite slot for crisp visibility */
 .companion-sprite-slot {
-  width: 60px;
-  height: 60px;
+  width: 80px;
+  height: 80px;
   display: grid;
   place-items: center;
 }
@@ -629,8 +632,7 @@ p, span, label, input, textarea,
 .cabin-companion-meta {
   padding: 8px 12px;
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(8px);
+  background: rgba(15, 23, 42, 0.90);
   border: 1px solid rgba(255, 255, 255, 0.22);
   max-width: 260px;
 }
@@ -683,7 +685,7 @@ p, span, label, input, textarea,
   animation: popIn 0.22s ease;
 }
 
-/* Journey Progress Track */
+/* Journey Progress Track — remove backdrop-filter */
 .journey-track-bar {
   position: absolute;
   left: 0;
@@ -693,8 +695,7 @@ p, span, label, input, textarea,
   align-items: center;
   gap: 10px;
   padding: 7px 14px;
-  background: rgba(15, 23, 42, 0.9);
-  backdrop-filter: blur(8px);
+  background: rgba(15, 23, 42, 0.92);
   border-top: 1px solid rgba(255, 255, 255, 0.2);
   z-index: 6;
 }
@@ -1088,7 +1089,7 @@ p, span, label, input, textarea,
   width: 100%;
 }
 
-/* RIGHT PANEL (40%): Tabbed Game Hub */
+/* RIGHT PANEL (40%): Tabbed Game Hub — no backdrop-filter on main panels (perf) */
 .game-hub-panel {
   display: flex;
   flex-direction: column;
@@ -1096,10 +1097,10 @@ p, span, label, input, textarea,
   min-height: 0;
   border-radius: var(--radius-lg);
   padding: 12px;
-  background: var(--grad-card) !important;
-  backdrop-filter: blur(14px) !important;
+  background: rgba(15, 23, 42, 0.90) !important;
   border: 1.5px solid var(--border-glass) !important;
-  box-shadow: var(--shadow-cockpit) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.45) !important;
+  will-change: transform;
 }
 
 .hub-tabs {
@@ -1211,8 +1212,7 @@ p, span, label, input, textarea,
 .meadow-lock-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.82);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.86);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1242,6 +1242,45 @@ p, span, label, input, textarea,
   font-weight: 600;
   background: rgba(15, 23, 42, 0.9);
   border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.biome-selector-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.biome-select-btn {
+  appearance: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  font-family: var(--font-game) !important;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 6px 5px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.biome-select-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #34d399;
+}
+
+.biome-select-btn.active {
+  background: var(--grad-emerald) !important;
+  color: #052e16 !important;
+  border-color: #a7f3d0 !important;
+}
+
+.biome-select-btn.is-locked {
+  opacity: 0.52;
+  cursor: not-allowed;
 }
 
 .bait-selector-row {
@@ -1453,7 +1492,8 @@ p, span, label, input, textarea,
   gap: 8px;
 }
 
-.dex-card-item {
+.dex-card-item,
+.dex-item {
   padding: 10px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.09);
@@ -1463,31 +1503,39 @@ p, span, label, input, textarea,
   gap: 6px;
 }
 
-.dex-card-item.is-equipped {
+.dex-card-item.is-equipped,
+.dex-item.is-active {
   border-color: #facc15 !important;
   background: rgba(250, 204, 21, 0.2) !important;
 }
 
-.dex-card-item.is-locked {
+.dex-card-item.is-locked,
+.dex-item.is-locked {
   opacity: 0.62;
 }
 
-.dex-card-top {
+.dex-card-top,
+.dex-item-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.dex-sprite-box {
-  width: 44px;
-  height: 44px;
+.dex-sprite-box,
+.dex-avatar {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
 }
 
-.dex-card-item.is-locked .dex-sprite-box {
+.dex-card-item.is-locked .dex-sprite-box,
+.dex-item.is-locked .dex-avatar {
   filter: grayscale(1) brightness(0.45);
 }
 
-.dex-rarity-pill {
+.dex-rarity-pill,
+.dex-rarity-badge {
   font-family: var(--font-arcade) !important;
   font-size: 0.55rem;
   padding: 2px 6px;
@@ -1500,7 +1548,8 @@ p, span, label, input, textarea,
   font-size: 0.8rem;
 }
 
-.dex-perk {
+.dex-perk,
+.dex-hint {
   margin: 0;
   font-size: 0.72rem;
   color: #cbd5e1;

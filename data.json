@@ -15,14 +15,12 @@
       "name": "Shelly the Snail",
       "rarity": "Starter",
       "tier": "Common",
-      "emoji": "🐌",
+      "emoji": "\ud83d\udc0c",
       "perk_text": "+5% Focus Coins on completed sessions",
       "catch_hint": "Starter companion — already in your sanctuary!",
       "grace_seconds": 3
     },
-    "unlocked_companions": [
-      "snail"
-    ],
+    "unlocked_companions": ["snail"],
     "inventory": {
       "berry": 1,
       "apple": 0,
