@@ -1,5 +1,12 @@
 {% extends "base.html" %}
 
+{% block extra_head %}
+<!-- Bold gaming/arcade Google Fonts for game headers, timers, and crisp UI labels -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700;800&family=Fredoka:wght@500;600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
 <div class="app-shell">
   <div class="celebration-burst-layer" id="celebration-burst-layer" aria-hidden="true"></div>
